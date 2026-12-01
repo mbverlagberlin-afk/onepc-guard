@@ -22,8 +22,14 @@ class CleanupReport:
 def default_targets(env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     env = env if env is not None else dict(os.environ)
     local = env.get("LOCALAPPDATA", "")
-    targets = {"Temporäre Dateien": env.get("TEMP", "")}
+    targets = {"Temporäre Dateien (Benutzer)": env.get("TEMP", "")}
+    win = env.get("WINDIR", "")
+    if win:
+        targets["Temporäre Dateien (Windows)"] = os.path.join(win, "Temp")
+    if env.get("ProgramData"):
+        targets["Absturzberichte"] = os.path.join(env["ProgramData"], "Microsoft", "Windows", "WER", "ReportArchive")
     if local:
+        targets["Absturzabbilder"] = os.path.join(local, "CrashDumps")
         targets.update({
             "Chrome-Cache": os.path.join(local, "Google", "Chrome", "User Data", "Default", "Cache"),
             "Edge-Cache": os.path.join(local, "Microsoft", "Edge", "User Data", "Default", "Cache"),
@@ -66,3 +72,21 @@ def clean(roots: Iterable[str], dry_run: bool = True, min_age_days: float = 1.0,
 
 def clean_defaults(dry_run: bool = True) -> Dict[str, CleanupReport]:
     return {name: clean([path], dry_run=dry_run) for name, path in default_targets().items()}
+
+
+def empty_recycle_bin(run=None) -> bool:
+    """Leert den Papierkorb über PowerShell (nur Windows)."""
+    from .system import run_powershell
+    return (run or run_powershell)("Clear-RecycleBin -Force -ErrorAction SilentlyContinue; 'done'") is not None
+
+
+def largest_files(root: str, count: int = 20):
+    """Die größten Dateien unter root als Liste (Größe in Byte, Pfad), größte zuerst."""
+    found = []
+    for path in _iter_files(root):
+        try:
+            found.append((os.path.getsize(path), path))
+        except OSError:
+            pass
+    found.sort(reverse=True)
+    return found[:count]

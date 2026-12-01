@@ -79,22 +79,42 @@ def test_score_ignores_unknown_and_weights():
     assert checks.score([checks.CheckResult("c", "C", "unknown", "")]) == 0
 
 
-def test_backup_state_roundtrip_and_check(tmp_path):
-    assert checks.check_backup().status == "fail"
+def test_backup_state_roundtrip(tmp_path):
+    assert backup.last_backup() is None
     src = tmp_path / "Dokumente"
     src.mkdir()
     (src / "a.txt").write_text("hallo")
     rep = backup.run_backup([str(src)], str(tmp_path / "nas"))
     assert rep.copied == 1 and rep.errors == 0
     assert (tmp_path / "nas" / "OnePC-Guard-Sicherung" / "Dokumente" / "a.txt").read_text() == "hallo"
-    assert checks.check_backup().status == "ok"
+    assert backup.last_backup() is not None
     rep2 = backup.run_backup([str(src)], str(tmp_path / "nas"))
     assert rep2.copied == 0 and rep2.skipped == 1
 
 
-def test_backup_old_state_is_flagged(tmp_path):
-    backup.save_state({"last_backup": (datetime.now() - timedelta(days=40)).isoformat()})
-    assert checks.check_backup().status == "fail"
+def test_changed_file_keeps_old_version_and_restore_never_overwrites(tmp_path):
+    src = tmp_path / "Dokumente"
+    src.mkdir()
+    f = src / "a.txt"
+    f.write_text("eins")
+    nas = tmp_path / "nas"
+    backup.run_backup([str(src)], str(nas))
+    f.write_text("zwei-zwei")
+    future = time.time() + 100
+    os.utime(f, (future, future))
+    rep = backup.run_backup([str(src)], str(nas))
+    assert rep.copied == 1
+    root = nas / "OnePC-Guard-Sicherung"
+    assert (root / "Dokumente" / "a.txt").read_text() == "zwei-zwei"
+    olds = list((root / "_Versionen").rglob("a.txt"))
+    assert len(olds) == 1 and olds[0].read_text() == "eins"
+    out = tmp_path / "wieder"
+    out.mkdir()
+    (out / "Dokumente").mkdir()
+    (out / "Dokumente" / "a.txt").write_text("vorhanden")
+    r = backup.restore(str(nas), str(out))
+    assert (out / "Dokumente" / "a.txt").read_text() == "vorhanden" and r.skipped == 1
+    assert not list(out.rglob("_Versionen"))
 
 
 def test_backup_refuses_target_inside_source(tmp_path):
@@ -136,3 +156,38 @@ def test_cli_check_json_runs_anywhere(capsys):
     cli.main(["check", "--json"])
     data = json.loads(capsys.readouterr().out)
     assert len(data["checks"]) == 12
+
+
+def test_new_checks():
+    now = datetime(2026, 12, 1, 12, 0)
+    ok = json.dumps({"q": "2026-11-28T10:00:00", "f": None})
+    old = json.dumps({"q": "2026-09-01T10:00:00", "f": None})
+    assert checks.check_last_scan(fake({"QuickScanEndTime": ok}), now=now).status == "ok"
+    assert checks.check_last_scan(fake({"QuickScanEndTime": old}), now=now).status == "fail"
+    assert checks.check_last_scan(fake({"QuickScanEndTime": json.dumps({"q": None, "f": None})}), now=now).status == "fail"
+    assert checks.check_reboot(fake({"RebootRequired": "True"})).status == "warn"
+    assert checks.check_reboot(fake({"RebootRequired": "False"})).status == "ok"
+    assert checks.check_windows_version(fake({"BuildNumber": "26100"})).status == "ok"
+    assert checks.check_windows_version(fake({"BuildNumber": "19045"})).status == "fail"
+    assert checks.check_autostart(fake({"StartupCommand": "6"})).status == "ok"
+    assert checks.check_autostart(fake({"StartupCommand": "15"})).status == "warn"
+    assert checks.check_autostart(fake({"StartupCommand": "30"})).status == "fail"
+
+
+def test_largest_files(tmp_path):
+    (tmp_path / "a").write_bytes(b"x" * 10)
+    (tmp_path / "b").write_bytes(b"x" * 500)
+    (tmp_path / "c").write_bytes(b"x" * 50)
+    top = cleanup.largest_files(str(tmp_path), 2)
+    assert [t[0] for t in top] == [500, 50]
+
+
+def test_scan_commands():
+    from onepc_guard import scan
+    seen = []
+    scan.start_scan("quick", run=lambda c: seen.append(c) or "done")
+    scan.start_scan("full", run=lambda c: seen.append(c) or "done")
+    scan.start_scan(path="D:\\Max's Daten", run=lambda c: seen.append(c) or "done")
+    assert "QuickScan" in seen[0] and "FullScan" in seen[1]
+    assert "CustomScan" in seen[2] and "Max''s" in seen[2]
+    assert scan.start_scan(run=lambda c: None) is False

@@ -7,10 +7,13 @@ from typing import List, Optional
 from .system import Runner, ps_json, run_powershell
 
 
-def start_scan(kind: str = "quick", run: Runner = run_powershell) -> bool:
-    """Startet eine Schnell- oder Vollprüfung. True, wenn Defender sie angenommen hat."""
+def start_scan(kind: str = "quick", run: Runner = run_powershell, path: str = "") -> bool:
+    """Startet eine Schnell-, Voll- oder Ordnerprüfung (path). True, wenn Defender sie angenommen hat."""
+    if path:
+        safe = path.replace("'", "''")
+        return run(f"Start-MpScan -ScanType CustomScan -ScanPath '{safe}'; 'done'") is not None
     scan_type = "FullScan" if kind == "full" else "QuickScan"
-    return run(f"Start-MpScan -ScanType {scan_type}; 'done'", ) is not None
+    return run(f"Start-MpScan -ScanType {scan_type}; 'done'") is not None
 
 
 def update_signatures(run: Runner = run_powershell) -> bool:

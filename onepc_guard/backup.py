@@ -56,6 +56,7 @@ def last_backup() -> Optional[datetime]:
 def run_backup(sources: Iterable[str], target: str, record: bool = True) -> BackupReport:
     """Kopiert neue und geänderte Dateien nach <target>/OnePC-Guard-Sicherung/<Ordnername>."""
     report = BackupReport()
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     dest_root = os.path.join(target, "OnePC-Guard-Sicherung")
     for src in sources:
         if not os.path.isdir(src):
@@ -76,6 +77,10 @@ def run_backup(sources: Iterable[str], target: str, record: bool = True) -> Back
                             report.skipped += 1
                             continue
                     os.makedirs(out_dir, exist_ok=True)
+                    if os.path.exists(d):  # alte Fassung aufbewahren statt überschreiben
+                        keep = os.path.join(dest_root, "_Versionen", stamp, name, rel)
+                        os.makedirs(keep, exist_ok=True)
+                        shutil.move(d, os.path.join(keep, f))
                     shutil.copy2(s, d)
                     report.copied += 1
                     report.bytes += st.st_size
@@ -86,3 +91,51 @@ def run_backup(sources: Iterable[str], target: str, record: bool = True) -> Back
         state.update(last_backup=datetime.now().isoformat(timespec="seconds"), target=target)
         save_state(state)
     return report
+
+
+def restore(target: str, destination: str) -> BackupReport:
+    """Stellt die Sicherung in einen NEUEN Ordner wieder her. Vorhandene Dateien werden nie überschrieben."""
+    report = BackupReport()
+    root = os.path.join(target, "OnePC-Guard-Sicherung")
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d != "_Versionen"]
+        rel = os.path.relpath(base, root)
+        for f in files:
+            out = os.path.join(destination, rel, f)
+            if os.path.exists(out):
+                report.skipped += 1
+                continue
+            try:
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                shutil.copy2(os.path.join(base, f), out)
+                report.copied += 1
+            except OSError:
+                report.errors += 1
+    return report
+
+
+TASK_NAME = "OnePC-Guard-Sicherung"
+
+
+def schedule_daily(command: str, time_hhmm: str = "20:00", run=None) -> bool:
+    """Legt eine tägliche Aufgabe in der Windows-Aufgabenplanung an (läuft auch bei geschlossenem Programm)."""
+    import subprocess
+    import sys
+    if sys.platform != "win32":
+        return False
+    cmd = ["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", time_hhmm, "/TN", TASK_NAME, "/TR", command]
+    try:
+        return (run or subprocess.run)(cmd, capture_output=True, text=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def unschedule() -> bool:
+    import subprocess
+    import sys
+    if sys.platform != "win32":
+        return False
+    try:
+        return subprocess.run(["schtasks", "/Delete", "/F", "/TN", TASK_NAME], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False

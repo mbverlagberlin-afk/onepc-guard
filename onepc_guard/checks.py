@@ -103,24 +103,6 @@ def check_bitlocker(run: Runner) -> CheckResult:
               "BitLocker oder die Geräteverschlüsselung einschalten.", 1)
 
 
-def check_secureboot(run: Runner) -> CheckResult:
-    v = run("Confirm-SecureBootUEFI")
-    b = as_bool(v) if v is not None else None
-    if b is None:
-        return _r("secureboot", "Sicherer Start", UNKNOWN, "Nicht prüfbar (Legacy-BIOS oder fehlende Rechte).")
-    return _r("secureboot", "Sicherer Start", OK if b else WARN,
-              "Aktiv." if b else "Ausgeschaltet.", "" if b else "Im UEFI aktivieren.")
-
-
-def check_smb1(run: Runner) -> CheckResult:
-    v = run("(Get-SmbServerConfiguration).EnableSMB1Protocol")
-    b = as_bool(v) if v is not None else None
-    if b is None:
-        return _r("smb1", "Veraltetes SMBv1", UNKNOWN, "Nicht prüfbar (Administratorrechte nötig).")
-    return _r("smb1", "Veraltetes SMBv1", FAIL if b else OK,
-              "Ist eingeschaltet." if b else "Ist ausgeschaltet.", "SMBv1 in den Windows-Features abschalten." if b else "")
-
-
 def check_rdp(run: Runner) -> CheckResult:
     v = _reg(run, "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server", "fDenyTSConnections")
     if v is None:
@@ -128,15 +110,6 @@ def check_rdp(run: Runner) -> CheckResult:
     if v.strip() == "1":
         return _r("rdp", "Remotedesktop", OK, "Ausgeschaltet.")
     return _r("rdp", "Remotedesktop", WARN, "Ist eingeschaltet.", "Nur aktiv lassen, wenn Sie ihn wirklich nutzen.")
-
-
-def check_guest(run: Runner) -> CheckResult:
-    v = run("(Get-LocalUser | Where-Object { $_.SID -like '*-501' }).Enabled")
-    b = as_bool(v) if v is not None else None
-    if b is None:
-        return _r("guest", "Gastkonto", UNKNOWN, "Nicht lesbar.")
-    return _r("guest", "Gastkonto", FAIL if b else OK, "Ist aktiv." if b else "Ist deaktiviert.",
-              "Gastkonto in der Computerverwaltung deaktivieren." if b else "")
 
 
 def check_disk(path: Optional[str] = None) -> CheckResult:
@@ -154,24 +127,67 @@ def check_disk(path: Optional[str] = None) -> CheckResult:
     return _r("disk", "Freier Speicher", FAIL, detail, "Mit „Aufräumen“ Platz schaffen.")
 
 
-def check_backup(now: Optional[datetime] = None) -> CheckResult:
-    from .backup import last_backup
-    last = last_backup()
-    if last is None:
-        return _r("backup", "Datensicherung", FAIL, "Noch keine Sicherung gemacht.", "Unter „Sicherung“ ein Ziel wählen.", 2)
-    days = ((now or datetime.now()) - last).days
+def check_last_scan(run: Runner, now: Optional[datetime] = None) -> CheckResult:
+    d = ps_json(run, "Get-MpComputerStatus | Select-Object @{n='q';e={$_.QuickScanEndTime.ToString('s')}},@{n='f';e={$_.FullScanEndTime.ToString('s')}} | ConvertTo-Json")
+    if not isinstance(d, dict):
+        return _r("lastscan", "Letzte Virenprüfung", UNKNOWN, "Nicht lesbar.", weight=2)
+    times = []
+    for k in ("q", "f"):
+        try:
+            times.append(datetime.fromisoformat(d.get(k)))
+        except (TypeError, ValueError):
+            pass
+    if not times:
+        return _r("lastscan", "Letzte Virenprüfung", FAIL, "Noch nie geprüft.", "Unter „Virenprüfung“ eine Schnellprüfung starten.", 2)
+    days = ((now or datetime.now()) - max(times)).days
     if days <= 7:
-        return _r("backup", "Datensicherung", OK, f"Letzte Sicherung vor {days} Tagen.", weight=2)
+        return _r("lastscan", "Letzte Virenprüfung", OK, f"Vor {days} Tagen.", weight=2)
     if days <= 30:
-        return _r("backup", "Datensicherung", WARN, f"Letzte Sicherung vor {days} Tagen.", "Sicherung starten.", 2)
-    return _r("backup", "Datensicherung", FAIL, f"Letzte Sicherung vor {days} Tagen.", "Sicherung starten.", 2)
+        return _r("lastscan", "Letzte Virenprüfung", WARN, f"Vor {days} Tagen.", "Schnellprüfung starten.", 2)
+    return _r("lastscan", "Letzte Virenprüfung", FAIL, f"Vor {days} Tagen.", "Schnellprüfung starten.", 2)
+
+
+def check_reboot(run: Runner) -> CheckResult:
+    v = run("$k='HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'; ($k | ForEach-Object { Test-Path $_ }) -contains $true")
+    b = as_bool(v) if v is not None else None
+    if b is None:
+        return _r("reboot", "Ausstehender Neustart", UNKNOWN, "Nicht lesbar.")
+    if b:
+        return _r("reboot", "Ausstehender Neustart", WARN, "Windows wartet auf einen Neustart.", "PC neu starten, damit Updates wirksam werden.")
+    return _r("reboot", "Ausstehender Neustart", OK, "Kein Neustart nötig.")
+
+
+def check_windows_version(run: Runner) -> CheckResult:
+    v = run("(Get-CimInstance Win32_OperatingSystem).BuildNumber")
+    try:
+        build = int(v.strip())
+    except (AttributeError, ValueError):
+        return _r("winver", "Windows-Version", UNKNOWN, "Nicht lesbar.", weight=2)
+    if build >= 22000:
+        return _r("winver", "Windows-Version", OK, f"Windows 11 (Build {build}).", weight=2)
+    return _r("winver", "Windows-Version", FAIL, f"Windows 10 (Build {build}) erhält keine Sicherheitsupdates mehr.",
+              "Auf Windows 11 umsteigen oder erweiterte Updates (ESU) prüfen.", 2)
+
+
+def check_autostart(run: Runner) -> CheckResult:
+    v = run("(Get-CimInstance Win32_StartupCommand | Measure-Object).Count")
+    try:
+        n = int(v.strip())
+    except (AttributeError, ValueError):
+        return _r("autostart", "Autostart-Programme", UNKNOWN, "Nicht lesbar.")
+    if n <= 10:
+        return _r("autostart", "Autostart-Programme", OK, f"{n} Programme starten mit Windows.")
+    if n <= 20:
+        return _r("autostart", "Autostart-Programme", WARN, f"{n} Programme starten mit Windows.", "Unnötige Programme im Task-Manager deaktivieren.")
+    return _r("autostart", "Autostart-Programme", FAIL, f"{n} Programme starten mit Windows.", "Unnötige Programme im Task-Manager deaktivieren.")
 
 
 def run_all(run: Runner = run_powershell) -> List[CheckResult]:
+    """Die 12 Prüfpunkte, in der Reihenfolge der Anzeige."""
     return [
-        check_defender(run), check_signatures(run), check_firewall(run), check_updates(run),
-        check_uac(run), check_bitlocker(run), check_secureboot(run), check_smb1(run),
-        check_rdp(run), check_guest(run), check_disk(), check_backup(),
+        check_defender(run), check_signatures(run), check_last_scan(run), check_firewall(run),
+        check_updates(run), check_reboot(run), check_uac(run), check_rdp(run),
+        check_bitlocker(run), check_windows_version(run), check_disk(), check_autostart(run),
     ]
 
 

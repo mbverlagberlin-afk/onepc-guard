@@ -101,7 +101,10 @@ class App(tk.Tk):
             return
         if messagebox.askyesno(APP_NAME, f"{n} Dateien ({total:.0f} MB) löschen?\n\nTemporäre Dateien und Browser-Cache, älter als 1 Tag."):
             self.msg.set("Räume auf …")
-            self.bg(lambda: cleanup.clean_defaults(dry_run=False), lambda _r: (self.msg.set(f"{total:.0f} MB aufgeräumt."), self.do_check()))
+            def work():
+                cleanup.clean_defaults(dry_run=False)
+                cleanup.empty_recycle_bin()
+            self.bg(work, lambda _r: (self.msg.set(f"{total:.0f} MB aufgeräumt."), self.do_check()))
 
     def do_backup(self) -> None:
         target = filedialog.askdirectory(title="Zielordner für die Sicherung (Festplatte oder NAS)")
@@ -109,7 +112,14 @@ class App(tk.Tk):
             return
         self.msg.set("Sicherung läuft …")
         self.bg(lambda: backup.run_backup(backup.default_sources(), target),
-                lambda r: (self.msg.set(f"Sicherung fertig: {r.copied} kopiert, {r.skipped} unverändert, {r.errors} Fehler."), self.do_check()))
+                lambda r: (self.msg.set(f"Sicherung fertig: {r.copied} kopiert, {r.skipped} unverändert, {r.errors} Fehler."), self.offer_daily(target), self.do_check()))
+
+    def offer_daily(self, target: str) -> None:
+        import sys
+        if messagebox.askyesno(APP_NAME, "Soll die Sicherung ab jetzt täglich um 20:00 Uhr automatisch laufen?\n(Auch wenn OnePC Guard geschlossen ist.)"):
+            base = f'"{sys.executable}"' if getattr(sys, "frozen", False) else f'"{sys.executable}" -m onepc_guard'
+            ok = backup.schedule_daily(f'{base} backup "{target}"', "20:00")
+            self.msg.set("Tägliche Sicherung eingerichtet." if ok else "Die tägliche Aufgabe konnte nicht angelegt werden.")
 
     def do_license(self) -> None:
         win = tk.Toplevel(self)
