@@ -191,3 +191,17 @@ def test_scan_commands():
     assert "QuickScan" in seen[0] and "FullScan" in seen[1]
     assert "CustomScan" in seen[2] and "Max''s" in seen[2]
     assert scan.start_scan(run=lambda c: None) is False
+
+
+def test_other_antivirus_counts_as_protected():
+    run = fake({
+        "SecurityCenter2": json.dumps([{"displayName": "Bitdefender", "productState": 266240}]),
+        "RealTimeProtectionEnabled": json.dumps({"AntivirusEnabled": False, "RealTimeProtectionEnabled": False}),
+    })
+    r = checks.check_defender(run)
+    assert r.status == "ok" and "Bitdefender" in r.detail
+
+
+def test_defender_passive_without_other_antivirus_fails():
+    run = fake({"RealTimeProtectionEnabled": json.dumps({"AntivirusEnabled": False, "RealTimeProtectionEnabled": False})})
+    assert checks.check_defender(run).status == "fail"

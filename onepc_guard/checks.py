@@ -29,14 +29,31 @@ def _r(id_, title, status, detail, hint="", weight=1):
     return CheckResult(id_, title, status, detail, hint, weight)
 
 
+def _other_antivirus(run: Runner) -> Optional[str]:
+    """Name eines anderen aktiven Virenschutzes (Windows-Sicherheitscenter), sonst None."""
+    d = ps_json(run, "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | Select-Object displayName,productState | ConvertTo-Json")
+    if isinstance(d, dict):
+        d = [d]
+    for p in d if isinstance(d, list) else []:
+        name, state = p.get("displayName", ""), p.get("productState")
+        # Bit 0x1000 = Produkt ist eingeschaltet
+        if isinstance(state, int) and state & 0x1000 and name.lower() not in {"windows defender", "microsoft defender antivirus", "microsoft defender"}:
+            return name
+    return None
+
+
 def check_defender(run: Runner) -> CheckResult:
+    title = "Virenschutz"
     d = ps_json(run, "Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled,AntivirusEnabled | ConvertTo-Json")
+    other = _other_antivirus(run)
+    if other:
+        return _r("defender", title, OK, f"{other} ist aktiv.", weight=3)
     if not isinstance(d, dict):
-        return _r("defender", "Virenschutz (Defender)", UNKNOWN, "Status konnte nicht gelesen werden.", weight=3)
+        return _r("defender", title, UNKNOWN, "Status konnte nicht gelesen werden.", weight=3)
     av, rt = as_bool(d.get("AntivirusEnabled")), as_bool(d.get("RealTimeProtectionEnabled"))
     if av and rt:
-        return _r("defender", "Virenschutz (Defender)", OK, "Echtzeitschutz ist aktiv.", weight=3)
-    return _r("defender", "Virenschutz (Defender)", FAIL, "Echtzeitschutz ist ausgeschaltet.",
+        return _r("defender", title, OK, "Microsoft Defender: Echtzeitschutz ist aktiv.", weight=3)
+    return _r("defender", title, FAIL, "Echtzeitschutz ist ausgeschaltet.",
               "Windows-Sicherheit öffnen und den Echtzeitschutz einschalten.", 3)
 
 
