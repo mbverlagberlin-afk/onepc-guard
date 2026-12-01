@@ -211,3 +211,11 @@ def test_other_antivirus_counts_as_protected():
 def test_defender_passive_without_other_antivirus_fails():
     run = fake({"RealTimeProtectionEnabled": json.dumps({"AntivirusEnabled": False, "RealTimeProtectionEnabled": False})})
     assert checks.check_defender(run).status == "fail"
+
+
+def test_update_version_compare():
+    from onepc_guard import updater
+    assert updater.is_newer("2.2.0", "2.1.0")
+    assert updater.is_newer("v2.10.0", "2.9.9")
+    assert not updater.is_newer("2.1.0", "2.1.0")
+    assert not updater.is_newer("2.0.9", "2.1.0")

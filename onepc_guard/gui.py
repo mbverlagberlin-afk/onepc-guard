@@ -6,7 +6,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import APP_NAME, __version__, backup, checks, cleanup, license as lic, scan
+from . import APP_NAME, __version__, backup, checks, cleanup, license as lic, scan, updater
 
 BG, FG, ACCENT = "#0B1B3F", "#FFFFFF", "#2F8BFF"
 COLORS = {"ok": "#3DDC84", "warn": "#FFC53D", "fail": "#FF5C5C", "unknown": "#9FB4D8"}
@@ -53,6 +53,7 @@ class App(tk.Tk):
         tk.Label(self, textvariable=self.msg, anchor="w", fg="#D3E0F5", bg=BG).pack(fill="x", padx=24, pady=(0, 14))
         self.refresh_license()
         self.after(300, self.do_check)
+        self.after(1500, self.check_update)
 
     def bg(self, work, done=None):
         def target():
@@ -65,6 +66,32 @@ class App(tk.Tk):
             if done:
                 self.after(0, lambda: done(res))
         threading.Thread(target=target, daemon=True).start()
+
+    def check_update(self) -> None:
+        def done(res):
+            if not res:
+                return
+            version, url = res
+            if messagebox.askyesno(APP_NAME, f"Version {version} ist verfügbar (installiert: {__version__}).\n\nJetzt aktualisieren? Dein Lizenzschlüssel bleibt erhalten."):
+                self.run_update(url)
+        self.bg(updater.check, done)
+
+    def run_update(self, url: str) -> None:
+        if not updater.can_self_update():
+            import webbrowser
+            webbrowser.open(updater.FALLBACK_PAGE)
+            return
+        self.msg.set("Update wird geladen …")
+
+        def work():
+            return updater.apply(url, lambda p: self.after(0, lambda: self.msg.set(f"Update wird geladen … {p} %")))
+
+        def done(ok):
+            if ok:
+                self.destroy()
+            else:
+                self.msg.set("Das Update konnte nicht installiert werden.")
+        self.bg(work, done)
 
     def refresh_license(self) -> None:
         self.lic_var.set(lic.status().message)
