@@ -4,6 +4,11 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release-Tag, z. B. v2.0.0"
+        required: false
 
 jobs:
   test:
@@ -19,7 +24,7 @@ jobs:
       - run: pytest -q
 
   windows-build:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: test
     runs-on: windows-latest
     permissions:
@@ -30,7 +35,10 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements-dev.txt
       - run: python -m PyInstaller --noconfirm --windowed --name OnePC-Guard --icon assets/onepc-guard.ico --paths . onepc_guard/__main__.py
-      - run: Compress-Archive -Path dist/OnePC-Guard -DestinationPath "OnePC-Guard-Setup-${{ github.ref_name }}.zip"
+      - run: Compress-Archive -Path dist/OnePC-Guard -DestinationPath "OnePC-Guard-Setup-${{ inputs.release_tag || github.ref_name }}.zip"
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: OnePC Guard ${{ inputs.release_tag || github.ref_name }}
           files: OnePC-Guard-Setup-*.zip
