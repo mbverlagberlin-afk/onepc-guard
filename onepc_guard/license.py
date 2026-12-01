@@ -1,4 +1,7 @@
-"""Lizenz: 14 Tage kostenlos testen, danach Jahreslizenz (19,99 € für 1 PC).
+"""Lizenz: ohne Lizenz nur die Grundfunktionen, mit Jahreslizenz (19,99 € für 1 PC) alles.
+
+Grundfunktionen (kostenlos): Sicherheitscheck, Schnellprüfung, Wiederherstellung.
+Mit Lizenz: vollständige und gezielte Virenprüfung, Aufräumen, Sicherung.
 
 Der Lizenzschlüssel wird beim Kauf im Shop (oneberlinmedia.de/shop/onepc-guard/)
 erzeugt und per E-Mail verschickt. Diese Version prüft das Format lokal und speichert
@@ -16,7 +19,6 @@ from typing import Optional
 
 from .system import data_dir
 
-TRIAL_DAYS = 14
 LICENSE_DAYS = 365
 VERIFY_URL = ""  # später: https://oneberlinmedia.de/… (Online-Prüfung)
 KEY_RE = re.compile(r"^[A-Z0-9]{4,8}(-[A-Z0-9]{4,8}){2,5}$")
@@ -24,7 +26,7 @@ KEY_RE = re.compile(r"^[A-Z0-9]{4,8}(-[A-Z0-9]{4,8}){2,5}$")
 
 @dataclass
 class LicenseStatus:
-    state: str  # trial | licensed | expired
+    state: str  # free | licensed | expired
     days_left: int
     message: str
 
@@ -67,17 +69,17 @@ def activate(key: str, today: Optional[date] = None) -> bool:
 def status(today: Optional[date] = None) -> LicenseStatus:
     today = today or date.today()
     d = _load()
-    if "first_run" not in d:
-        d["first_run"] = today.isoformat()
-        _save(d)
     if d.get("key") and d.get("activated"):
         end = datetime.fromisoformat(d["activated"]).date() + timedelta(days=LICENSE_DAYS)
         left = (end - today).days
         if left >= 0:
             return LicenseStatus("licensed", left, f"Lizenziert, noch {left} Tage gültig.")
-        return LicenseStatus("expired", 0, "Die Lizenz ist abgelaufen. Bitte verlängern.")
-    end = datetime.fromisoformat(d["first_run"]).date() + timedelta(days=TRIAL_DAYS)
-    left = (end - today).days
-    if left >= 0:
-        return LicenseStatus("trial", left, f"Testversion, noch {left} Tage.")
-    return LicenseStatus("expired", 0, "Die Testzeit ist vorbei. Bitte Lizenz kaufen.")
+        return LicenseStatus("expired", 0, "Die Lizenz ist abgelaufen – nur noch die Grundfunktionen. Bitte verlängern.")
+    return LicenseStatus("free", 0, "Ohne Lizenz: Grundfunktionen. Mit Jahreslizenz alle Funktionen.")
+
+
+def is_pro(today: Optional[date] = None) -> bool:
+    return status(today).state == "licensed"
+
+
+NEED_LICENSE = "Diese Funktion gehört zur Jahreslizenz (19,99 € für 1 PC): https://oneberlinmedia.de/shop/onepc-guard/"

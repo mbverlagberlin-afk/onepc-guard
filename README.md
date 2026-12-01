@@ -21,7 +21,9 @@ Nicht prüfbare Punkte (z. B. BitLocker unter Windows Home) zählen nicht in den
 
 ## Lizenz
 
-14 Tage kostenlos testen, danach Jahreslizenz für 1 PC: **19,99 €** im [OneBerlin-Shop](https://oneberlinmedia.de/shop/onepc-guard/). Den Lizenzschlüssel bekommen Sie per E-Mail.
+**Ohne Lizenz** (kostenlos): Sicherheitscheck, Schnellprüfung und Wiederherstellung.
+
+**Mit Jahreslizenz** für 1 PC, **19,99 €** im [OneBerlin-Shop](https://oneberlinmedia.de/shop/onepc-guard/): zusätzlich vollständige und gezielte Virenprüfung, Aufräumen und Sicherung. Den Lizenzschlüssel bekommen Sie per E-Mail.
 
 ## Download
 

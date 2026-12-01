@@ -92,7 +92,17 @@ class App(tk.Tk):
                          ("Keine Bedrohungen gefunden." if not found else f"{len(found)} Bedrohung(en) gefunden – bitte in der Windows-Sicherheit bearbeiten."))
         self.bg(work, done)
 
+    def need_pro(self) -> bool:
+        if lic.is_pro():
+            return False
+        if messagebox.askyesno(APP_NAME, "Diese Funktion gehört zur Jahreslizenz (19,99 € für 1 PC).\n\nShop jetzt öffnen?"):
+            import webbrowser
+            webbrowser.open("https://oneberlinmedia.de/shop/onepc-guard/")
+        return True
+
     def do_clean(self) -> None:
+        if self.need_pro():
+            return
         prev = cleanup.clean_defaults(dry_run=True)
         total = sum(r.bytes for r in prev.values()) / 1_048_576
         n = sum(r.files for r in prev.values())
@@ -107,6 +117,8 @@ class App(tk.Tk):
             self.bg(work, lambda _r: (self.msg.set(f"{total:.0f} MB aufgeräumt."), self.do_check()))
 
     def do_backup(self) -> None:
+        if self.need_pro():
+            return
         target = filedialog.askdirectory(title="Zielordner für die Sicherung (Festplatte oder NAS)")
         if not target:
             return

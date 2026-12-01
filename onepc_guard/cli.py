@@ -52,6 +52,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 print(f"{ICON[r.status]} {r.title}: {r.detail}" + (f"  → {r.hint}" if r.hint and r.status != "ok" else ""))
             print(f"\nSicherheitswert: {checks.score(res)} / 100")
         return 0 if checks.score(res) >= 70 else 1
+    if cmd in ("clean", "backup") or (cmd == "scan" and (args.full or args.path)):
+        if not lic.is_pro():
+            print(lic.NEED_LICENSE)
+            return 3
     if cmd == "scan":
         print("Signaturen werden aktualisiert …")
         scan.update_signatures()

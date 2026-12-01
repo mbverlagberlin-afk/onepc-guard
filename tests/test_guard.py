@@ -137,14 +137,20 @@ def test_cleanup_dry_run_and_apply(tmp_path):
     assert not old.exists() and new.exists()
 
 
-def test_license_trial_then_expired_then_licensed():
+def test_license_free_then_licensed_then_expired():
     d0 = date(2026, 12, 1)
-    assert lic.status(d0).state == "trial"
-    assert lic.status(d0 + timedelta(days=14)).state == "trial"
-    assert lic.status(d0 + timedelta(days=15)).state == "expired"
-    assert lic.activate("onepc-abcd1-efgh2-ijkl3", d0 + timedelta(days=15))
-    s = lic.status(d0 + timedelta(days=16))
-    assert s.state == "licensed" and s.days_left == 364
+    assert lic.status(d0).state == "free" and not lic.is_pro(d0)
+    assert lic.activate("onepc-abcd1-efgh2-ijkl3", d0)
+    s = lic.status(d0 + timedelta(days=1))
+    assert s.state == "licensed" and s.days_left == 364 and lic.is_pro(d0)
+    assert lic.status(d0 + timedelta(days=366)).state == "expired"
+
+
+def test_pro_features_blocked_without_license(capsys):
+    assert cli.main(["clean"]) == 3
+    assert cli.main(["backup", "X"]) == 3
+    assert cli.main(["scan", "--full"]) == 3
+    assert "Jahreslizenz" in capsys.readouterr().out
 
 
 def test_license_rejects_bad_keys():
