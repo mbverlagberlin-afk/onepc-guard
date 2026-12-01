@@ -1,136 +1,65 @@
-const STORAGE_KEY = 'todo-list-items-v1';
-const FILTERS = ['all', 'active', 'completed'];
+<p align="center"><img src="assets/onepc-guard-icon.png" width="120" alt="OnePC Guard"></p>
 
-const todoForm = document.getElementById('todo-form');
-const todoInput = document.getElementById('todo-input');
-const todoList = document.getElementById('todo-list');
-const taskCounter = document.getElementById('task-counter');
-const clearCompletedBtn = document.getElementById('clear-completed');
-const filterButtons = [...document.querySelectorAll('.filter-btn')];
-const template = document.getElementById('todo-item-template');
+# OnePC Guard
 
-let currentFilter = 'all';
+**Die Schutzzentrale für Windows** – Sicherheitscheck, Virenprüfung, Aufräumen und automatische Sicherung in einem Programm. Komplett auf Deutsch. Von [OneBerlin](https://oneberlinmedia.de/software/onepc-guard/).
 
-function readTodos() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch (error) {
-    console.warn('Unable to read todos from local storage.', error);
-    return [];
-  }
-}
+![OnePC Guard](assets/onepc-guard-programm.png)
 
-function saveTodos(todos) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-}
+*Darstellung der Oberfläche.*
 
-function updateCounter(todos) {
-  const remaining = todos.filter((todo) => !todo.completed).length;
-  const label = `${remaining} item${remaining === 1 ? '' : 's'} left`;
-  taskCounter.textContent = label;
-}
+## Was es kann
 
-function renderTodos() {
-  const todos = readTodos();
-  const filteredTodos = todos.filter((todo) => {
-    if (currentFilter === 'active') return !todo.completed;
-    if (currentFilter === 'completed') return todo.completed;
-    return true;
-  });
+| Funktion | Beschreibung |
+|---|---|
+| **Sicherheitscheck** | 12 Prüfpunkte, Sicherheitswert von 0 bis 100: Defender, Virensignaturen, Firewall, Windows-Updates, Benutzerkontensteuerung, Laufwerksverschlüsselung, Sicherer Start, SMBv1, Remotedesktop, Gastkonto, freier Speicher, Datensicherung |
+| **Virenprüfung** | Schnell- oder Vollprüfung mit dem in Windows integrierten Microsoft Defender, inkl. Signatur-Update |
+| **Aufräumen** | Temp-Dateien und Browser-Cache (Chrome, Edge, Firefox), nur Dateien älter als 1 Tag, vorher mit Vorschau |
+| **Sicherung** | Ordner (Dokumente, Desktop, Bilder) auf Festplatte oder NAS spiegeln, es wird nichts am Ziel gelöscht |
 
-  todoList.innerHTML = '';
+Nicht prüfbare Punkte (z. B. BitLocker unter Windows Home) zählen nicht in den Sicherheitswert.
 
-  filteredTodos.forEach((todo) => {
-    const clone = template.content.cloneNode(true);
-    const item = clone.querySelector('.todo-item');
-    const checkbox = clone.querySelector('.checkbox');
-    const text = clone.querySelector('.task-text');
-    const deleteButton = clone.querySelector('.delete-btn');
+## Lizenz
 
-    item.classList.toggle('completed', todo.completed);
-    checkbox.checked = todo.completed;
-    text.textContent = todo.text;
+14 Tage kostenlos testen, danach Jahreslizenz für 1 PC: **19,99 €** im [OneBerlin-Shop](https://oneberlinmedia.de/shop/onepc-guard/). Den Lizenzschlüssel bekommen Sie per E-Mail.
 
-    checkbox.addEventListener('change', () => {
-      toggleTodo(todo.id);
-    });
+## Download
 
-    deleteButton.addEventListener('click', () => {
-      deleteTodo(todo.id);
-    });
+Fertige Version: [Releases](https://github.com/mbverlagberlin-afk/onepc-guard/releases) (Windows 10 und 11, `OnePC-Guard-Setup-<Version>.zip`).
 
-    todoList.appendChild(clone);
-  });
+## Aus dem Quelltext starten
 
-  updateCounter(todos);
-  syncFilters();
-}
+Python 3.10 oder neuer unter Windows, keine weiteren Pakete nötig.
 
-function syncFilters() {
-  filterButtons.forEach((button) => {
-    const isActive = button.dataset.filter === currentFilter;
-    button.classList.toggle('active', isActive);
-    button.setAttribute('aria-pressed', String(isActive));
-  });
-}
+```
+python -m onepc_guard            # Oberfläche
+python -m onepc_guard check      # Sicherheitscheck in der Konsole
+python -m onepc_guard check --json
+python -m onepc_guard scan [--full]
+python -m onepc_guard clean [--apply]
+python -m onepc_guard backup D:\ [--source C:\Users\Ich\Dokumente]
+python -m onepc_guard license [--key SCHLÜSSEL]
+```
 
-function addTodo(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return;
+## Entwickeln und testen
 
-  const todos = readTodos();
-  todos.push({
-    id: crypto.randomUUID ? crypto.randomUUID() : `todo-${Date.now()}-${Math.random()}`,
-    text: trimmed,
-    completed: false,
-  });
+```
+pip install -r requirements-dev.txt
+pytest
+```
 
-  saveTodos(todos);
-  renderTodos();
-}
+Die Prüfungen laufen über PowerShell und sind in den Tests durch eine Attrappe ersetzt, sie laufen daher auch unter Linux und macOS. Unter Windows führt `python -m onepc_guard check` die echten Prüfungen aus. Einige (BitLocker, SMBv1, Sicherer Start) brauchen Administratorrechte, sonst gelten sie als „nicht prüfbar“.
 
-function toggleTodo(id) {
-  const todos = readTodos();
-  const updated = todos.map((todo) =>
-    todo.id === id ? { ...todo, completed: !todo.completed } : todo
-  );
+## Exe bauen
 
-  saveTodos(updated);
-  renderTodos();
-}
+`build.ps1` baut mit PyInstaller `dist\OnePC-Guard\OnePC-Guard.exe`. Beim Pushen eines Tags wie `v2.0.0` baut GitHub Actions die Version und hängt sie an das Release an.
 
-function deleteTodo(id) {
-  const todos = readTodos().filter((todo) => todo.id !== id);
-  saveTodos(todos);
-  renderTodos();
-}
+## Hinweis zur Lizenzprüfung
 
-function clearCompleted() {
-  const todos = readTodos().filter((todo) => !todo.completed);
-  saveTodos(todos);
-  renderTodos();
-}
+Version 2.0 prüft das Format des Schlüssels lokal und speichert ihn. Eine Online-Prüfung gegen den Shop ist vorbereitet (`VERIFY_URL` in `onepc_guard/license.py`), aber noch nicht aktiv.
 
-function setFilter(nextFilter) {
-  if (!FILTERS.includes(nextFilter)) return;
-  currentFilter = nextFilter;
-  renderTodos();
-}
+## Support
 
-todoForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  addTodo(todoInput.value);
-  todoInput.value = '';
-  todoInput.focus();
-});
+support@oneberlinmedia.de · [oneberlinmedia.de/software/support](https://oneberlinmedia.de/software/support/)
 
-clearCompletedBtn.addEventListener('click', clearCompleted);
-
-filterButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    setFilter(button.dataset.filter);
-  });
-});
-
-renderTodos();
+© MB Verlag & Media Sounds, Michel Nörenberg, Berlin. Alle Rechte vorbehalten.
