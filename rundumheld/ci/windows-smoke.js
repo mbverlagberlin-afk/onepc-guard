@@ -14,6 +14,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const limit = (promise, ms) => Promise.race([promise, new Promise((ok, no) => setTimeout(() => no(new Error(`nach ${ms / 1000} s abgebrochen`)), ms))]);
+
 const steps = {
     sicherheit: async () => { const r = await security.runSecurityCheck(); assert.ok(r.checks.length > 5); return r.score; },
     autostart: async () => {
@@ -55,7 +57,7 @@ const steps = {
     for (const [name, step] of Object.entries(steps)) {
         const start = Date.now();
         try {
-            console.log(`OK     ${name} (${Date.now() - start} ms)`, JSON.stringify(await step()).slice(0, 900));
+            console.log(`OK     ${name} (${Date.now() - start} ms)`, JSON.stringify(await limit(step(), 150000)).slice(0, 900));
         } catch (error) {
             process.exitCode = 1;
             console.log(`FEHLER ${name}: ${error.message}`);
