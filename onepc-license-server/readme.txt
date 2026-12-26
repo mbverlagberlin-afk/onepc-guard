@@ -1,10 +1,10 @@
 === OnePC Lizenzserver ===
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 
-Lizenzschlüssel für OnePC Guard über WooCommerce verkaufen.
+Lizenzschlüssel für Rundumheld über WooCommerce verkaufen.
 
 == Funktionen ==
 
@@ -25,6 +25,9 @@ Lizenzschlüssel für OnePC Guard über WooCommerce verkaufen.
 Der private Signaturschlüssel liegt in der Option opls_sign_secret und darf nicht verloren gehen (Datenbank-Backup!).
 
 == Changelog ==
+
+= 1.2.1 =
+* OnePC Guard heißt jetzt Rundumheld: Texte in E-Mails, Handy-App und Meldungen angepasst
 
 = 1.2.0 =
 * Handy-App: Anmeldung mit E-Mail-Adresse und Lizenzschlüssel aus der Bestellung – kein WordPress-Kundenkonto mehr nötig (Kundenkonto geht weiterhin)

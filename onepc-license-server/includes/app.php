@@ -71,7 +71,7 @@ function opls_app_asset($file) {
 function opls_app_manifest() {
     header('Content-Type: application/manifest+json; charset=utf-8');
     echo wp_json_encode([
-        'name' => 'OnePC Guard',
+        'name' => 'Rundumheld',
         'short_name' => 'OnePC',
         'description' => 'Status, Virenprüfung und Aufräumen deiner PCs.',
         'lang' => 'de',
@@ -155,7 +155,7 @@ function opls_app_page() {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="OnePC">
     <meta name="robots" content="noindex">
-    <title>OnePC Guard</title>
+    <title>Rundumheld</title>
     <link rel="manifest" href="<?php echo esc_url(opls_app_url('manifest.webmanifest')); ?>">
     <link rel="icon" href="<?php echo esc_url(opls_app_asset('icon-192.png')); ?>">
     <link rel="apple-touch-icon" href="<?php echo esc_url(opls_app_asset('icon-192.png')); ?>">
@@ -164,7 +164,7 @@ function opls_app_page() {
 <body>
     <header class="top">
         <img src="<?php echo esc_url(opls_app_asset('icon-192.png')); ?>" alt="" width="36" height="36">
-        <div class="brand"><strong>OnePC Guard</strong><span id="who">Meine PCs</span></div>
+        <div class="brand"><strong>Rundumheld</strong><span id="who">Meine PCs</span></div>
         <button class="logout" id="logout" type="button" hidden>Abmelden</button>
     </header>
     <div id="install" hidden></div>

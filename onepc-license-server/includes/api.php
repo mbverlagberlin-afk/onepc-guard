@@ -114,7 +114,7 @@ function opls_api_activate(WP_REST_Request $request) {
         if ($count >= (int) $license->max_activations) {
             return opls_api_error(
                 'too_many_activations',
-                sprintf('Dieser Lizenzschlüssel ist bereits auf %d PC(s) aktiv. Bitte deaktiviere ihn zuerst in OnePC Guard auf einem anderen PC (Seite „Lizenz“).', $license->max_activations),
+                sprintf('Dieser Lizenzschlüssel ist bereits auf %d PC(s) aktiv. Bitte deaktiviere ihn zuerst in Rundumheld auf einem anderen PC (Seite „Lizenz“).', $license->max_activations),
                 403
             );
         }

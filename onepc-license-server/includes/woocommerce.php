@@ -12,7 +12,7 @@ add_action('woocommerce_product_options_general_product_data', function () {
     woocommerce_wp_checkbox([
         'id' => '_opls_enabled',
         'label' => __('Lizenzschlüssel erzeugen', 'onepc-license-server'),
-        'description' => __('Beim Kauf automatisch einen Lizenzschlüssel für OnePC Guard erzeugen und mitsenden.', 'onepc-license-server'),
+        'description' => __('Beim Kauf automatisch einen Lizenzschlüssel für Rundumheld erzeugen und mitsenden.', 'onepc-license-server'),
     ]);
     woocommerce_wp_text_input([
         'id' => '_opls_product',
@@ -121,7 +121,7 @@ add_action('woocommerce_email_after_order_table', function ($order, $sent_to_adm
         return;
     }
 
-    $text = __('So aktivierst du die Vollversion: OnePC Guard öffnen, links auf „Lizenz“ klicken und den Lizenzschlüssel aus dieser E-Mail eingeben.', 'onepc-license-server');
+    $text = __('So aktivierst du die Vollversion: Rundumheld öffnen, links auf „Lizenz“ klicken und den Lizenzschlüssel aus dieser E-Mail eingeben.', 'onepc-license-server');
     if ($plain_text) {
         echo "\n" . esc_html($text) . "\n";
     } else {
