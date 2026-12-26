@@ -131,5 +131,10 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME passt nicht zu Version $VERSION"; exit 1
           fi
           awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' rundumheld/CHANGELOG.md > notes.md
-          gh release create "v$VERSION" dist/*.exe dist/*.blockmap dist/latest.yml \
-            --target "$GITHUB_SHA" --title "Rundumheld $VERSION" --notes-file notes.md --latest
+          # Legt jemand das Release auf GitHub an (als Vorabversion), kommen die Dateien hier dazu.
+          # Erst danach gilt es als neueste Version, damit nie ein leeres Release ausgeliefert wird.
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Rundumheld $VERSION" --notes "" --prerelease
+          fi
+          gh release upload "v$VERSION" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
+          gh release edit "v$VERSION" --title "Rundumheld $VERSION" --notes-file notes.md --prerelease=false --latest

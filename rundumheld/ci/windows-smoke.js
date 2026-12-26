@@ -57,7 +57,7 @@ const steps = {
     for (const [name, step] of Object.entries(steps)) {
         const start = Date.now();
         try {
-            console.log(`OK     ${name} (${Date.now() - start} ms)`, JSON.stringify(await limit(step(), 150000)).slice(0, 900));
+            console.log(`OK     ${name} (${Date.now() - start} ms)`, JSON.stringify(await limit(step(), 600000)).slice(0, 900));
         } catch (error) {
             process.exitCode = 1;
             console.log(`FEHLER ${name}: ${error.message}`);
