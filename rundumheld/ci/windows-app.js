@@ -10,6 +10,9 @@ const task = (name) => { try { return execFileSync('schtasks', ['/Query', '/TN',
 
 (async () => {
     const app = await _electron.launch({ executablePath: process.argv[2], timeout: 60000 });
+    app.process().stdout.on('data', (d) => console.log('[App]', String(d).trim()));
+    app.process().stderr.on('data', (d) => console.log('[App]', String(d).trim()));
+    app.process().on('exit', (code) => console.log('[App] beendet mit Code', code));
     const page = await app.firstWindow();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
