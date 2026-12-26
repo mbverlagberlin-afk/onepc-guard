@@ -23,7 +23,7 @@ Der Name steht in `src/lib/brand.js` und `package.json`, der Preis in `src/lib/b
 
 1. In `package.json` die `version` erhöhen und in `CHANGELOG.md` einen gleichnamigen Abschnitt ergänzen.
 2. Pushen. GitHub Actions baut und testet auf Windows, veröffentlicht aber nichts.
-3. Auf GitHub unter *Releases → Draft a new release* den Tag anlegen (zum Beispiel `v3.0.1`), „Set as a pre-release“ ankreuzen und veröffentlichen. GitHub Actions hängt die Dateien an und macht die Version zur neuesten. Danach holen sich alle Programme ab 1.1.0 das Update selbst.
+3. Die Änderungen per Pull Request nach `main` übernehmen. Ist die Versionsnummer neu, baut, testet und veröffentlicht GitHub Actions sie von selbst. Danach holen sich alle Programme ab 1.1.0 das Update.
 4. Die neue Setup-Datei auch im Shop bereitstellen.
 
 Keine ZIP-Datei an ein Release hängen: Die Python-Versionen 2.x würden sie laden und daran scheitern. Wer 2.x nutzt, installiert Rundumheld einmal von Hand.

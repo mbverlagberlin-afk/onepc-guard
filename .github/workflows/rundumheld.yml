@@ -1,7 +1,8 @@
 name: Rundumheld
 
-# Jeder Push baut und testet. Veröffentlicht wird nur mit einem Versions-Tag (z. B. v3.0.1) oder
-# von Hand mit "veroeffentlichen": Danach aktualisieren sich installierte Programme von selbst.
+# Jeder Push baut und testet. Veröffentlicht wird, sobald eine neue Versionsnummer auf main ankommt,
+# mit einem Versions-Tag (z. B. v3.0.1) oder von Hand mit "veroeffentlichen".
+# Danach aktualisieren sich installierte Programme von selbst.
 on:
   push:
     branches: ['**']
@@ -110,7 +111,7 @@ jobs:
             rundumheld/dist/fotos
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)
     needs: [funktionen, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -130,6 +131,10 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
             echo "::error::Tag $GITHUB_REF_NAME passt nicht zu Version $VERSION"; exit 1
           fi
+          # Schon veröffentlichte Versionen bleiben unangetastet.
+          if [ "$(gh release view "v$VERSION" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease' 2>/dev/null)" = false ]; then
+            echo "Version $VERSION ist schon veröffentlicht."; exit 0
+          fi
           awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' rundumheld/CHANGELOG.md > notes.md
           # Legt jemand das Release auf GitHub an (als Vorabversion), kommen die Dateien hier dazu.
           # Erst danach gilt es als neueste Version, damit nie ein leeres Release ausgeliefert wird.
@@ -137,4 +142,4 @@ jobs:
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Rundumheld $VERSION" --notes "" --prerelease
           fi
           gh release upload "v$VERSION" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
-          gh release edit "v$VERSION" --title "Rundumheld $VERSION" --notes-file notes.md --prerelease=false --latest
+          gh release edit "v$VERSION" --title "Rundumheld $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --draft=false --prerelease=false --latest
