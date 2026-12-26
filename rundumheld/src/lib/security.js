@@ -153,7 +153,7 @@ function evaluate(data, now = Date.now()) {
 
         const scanAge = d.defender.quickScanAgeDays;
         checks.push(scanAge <= 14
-            ? check('lastscan', 'Letzte Virenprüfung', 'ok', scanAge === 0 ? 'Heute geprüft.' : `Vor ${scanAge} Tag(en) geprüft.`)
+            ? check('lastscan', 'Letzte Virenprüfung', 'ok', scanAge === 0 ? 'Heute geprüft.' : `Vor ${scanAge} ${scanAge === 1 ? 'Tag' : 'Tagen'} geprüft.`)
             : check('lastscan', 'Letzte Virenprüfung', 'warn', `Die letzte Schnellprüfung ist ${scanAge} Tage her.`, { label: 'Jetzt prüfen', type: 'page', target: 'scan' }));
     }
 
@@ -173,7 +173,7 @@ function evaluate(data, now = Date.now()) {
         const days = Math.floor((now - Date.parse(d.lastUpdate)) / DAY);
         const status = days <= 35 ? 'ok' : (days <= 60 ? 'warn' : 'bad');
         checks.push(check('updates', 'Windows-Updates', status,
-            status === 'ok' ? `Letztes Update vor ${days} Tag(en).` : `Das letzte Update ist ${days} Tage her.`,
+            status === 'ok' ? `Letztes Update vor ${days} ${days === 1 ? 'Tag' : 'Tagen'}.` : `Das letzte Update ist ${days} Tage her.`,
             status === 'ok' ? null : { label: 'Nach Updates suchen', type: 'open', target: 'windowsupdate' }));
     } else {
         checks.push(check('updates', 'Windows-Updates', 'unknown', 'Das Datum des letzten Updates ist nicht bekannt.', { label: 'Windows Update öffnen', type: 'open', target: 'windowsupdate' }));

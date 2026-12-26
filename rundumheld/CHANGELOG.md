@@ -1,5 +1,25 @@
 # Änderungen
 
+## 3.0.0
+
+**Aus OnePC Guard wird Rundumheld**
+- Neuer Name, neues Logo und eine helle, übersichtliche Oberfläche
+- Lizenzschlüssel, Einstellungen und Sicherungen von OnePC Guard 1.x gelten weiter
+
+**Neue Werkzeuge**
+- Rundum-Pflege: aufräumen, Virenschutz aktualisieren, prüfen und Laufwerk optimieren mit einem Klick, auf Wunsch jede Woche
+- Autostart: Programme beim Start von Windows ein- und ausschalten
+- Programme: Updates suchen und installieren, Programme entfernen
+- Reparieren: Systemdateien, Windows-Abbild, Windows Update, Netzwerk, Drucker, Wiederherstellungspunkt
+- Privatsphäre: Werbe-ID, Diagnosedaten, Websuche und mehr abschalten
+- Doppelte und große Dateien finden, Datei-Schredder
+- Passwörter erzeugen
+- Mein PC: Auslastung, Laufwerkszustand, Ausstattung, Akku, Bericht als PDF
+- Netzwerk: Verbindung testen, Geräte im Netz, gespeicherte WLANs
+
+**Nach dem 14-tägigen Test**
+- Sicherheitscheck, Schnellprüfung, Wiederherstellen, Passwörter und alle Anzeigen bleiben kostenlos
+
 ## 1.1.1
 
 - Einstellungen: Hinweis zur OnePC-App aktualisiert – Anmeldung mit E-Mail-Adresse und Lizenzschlüssel, Android-App „OnePC“

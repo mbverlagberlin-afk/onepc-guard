@@ -1,0 +1,105 @@
+name: Rundumheld
+
+# Jeder Push baut und testet. Veröffentlicht wird nur, wenn jemand den Ablauf von Hand
+# startet und "veroeffentlichen" ankreuzt: Danach aktualisieren sich installierte Programme von selbst.
+on:
+  push:
+    paths:
+      - 'rundumheld/**'
+      - '.github/workflows/rundumheld.yml'
+  workflow_dispatch:
+    inputs:
+      veroeffentlichen:
+        description: 'Als neue Version veröffentlichen (geht an alle Kunden)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rundumheld
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rundumheld/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Funktionen auf echtem Windows prüfen
+        run: node ci/windows-smoke.js
+
+      # Mit CSC_LINK und CSC_KEY_PASSWORD wird der Installer signiert.
+      - name: Installer bauen
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: npm run dist
+
+      - name: Update von OnePC Guard 1.1.2 prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.1.2 --repo ${{ github.repository }} --pattern '*.exe' --dir $env:RUNNER_TEMP
+          Start-Process "$env:RUNNER_TEMP\OnePC-Guard-Setup-1.1.2.exe" -ArgumentList '/S' -Wait
+          $old = 'C:\Program Files\OnePC Guard\OnePC Guard.exe'
+          if (-not (Test-Path $old)) { throw 'Alte Version nicht installiert' }
+          $first = [DateTimeOffset]::UtcNow.AddDays(-3).ToUnixTimeMilliseconds()
+          New-Item "$env:APPDATA\OnePC Guard", C:\quelle, C:\ziel -ItemType Directory -Force | Out-Null
+          Set-Content "$env:APPDATA\OnePC Guard\settings.json" "{`"firstRun`":$first,`"backup`":{`"sources`":[`"C:\\quelle`"],`"target`":`"C:\\ziel`",`"keepDays`":30,`"schedule`":`"daily`",`"time`":`"12:00`"}}"
+          schtasks /Create /F /TN 'OnePC Guard Sicherung' /SC DAILY /ST 12:00 /RL HIGHEST /TR "`"$old`" --backup-now"
+
+          $setup = Get-Item dist\Rundumheld-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem 'C:\Program Files' -Filter Rundumheld.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'Rundumheld nicht installiert' }
+          "Installiert: $($exe.FullName)"
+          if (Test-Path $old) { throw 'Alte Version noch vorhanden' }
+          $action = (Get-ScheduledTask 'OnePC Guard Sicherung').Actions[0]
+          "Aufgabe: $($action.Execute) $($action.Arguments)"
+          if ($action.Execute -notlike '*Rundumheld.exe*') { throw 'Geplante Sicherung zeigt noch auf das alte Programm' }
+          Get-ChildItem 'C:\Users\Public\Desktop', "$env:USERPROFILE\Desktop" -Filter *.lnk | Select-Object Name
+
+          npm install --no-save --no-audit --no-fund playwright-core
+          node ci/windows-app.js $exe.FullName $first
+          if ($LASTEXITCODE) { throw 'Programmtest fehlgeschlagen' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Rundumheld
+          path: |
+            rundumheld/dist/*.exe
+            rundumheld/dist/*.blockmap
+            rundumheld/dist/latest.yml
+            rundumheld/dist/fotos
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Rundumheld
+          path: dist
+      # Keine ZIP-Datei anhängen: Die Python-Versionen 2.x würden sie als Update laden und daran scheitern.
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./rundumheld/package.json').version")
+          awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' rundumheld/CHANGELOG.md > notes.md
+          gh release create "v$VERSION" dist/*.exe dist/*.blockmap dist/latest.yml \
+            --target "$GITHUB_SHA" --title "Rundumheld $VERSION" --notes-file notes.md --latest
