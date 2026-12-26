@@ -1,0 +1,70 @@
+{
+  "name": "rundumheld",
+  "productName": "Rundumheld",
+  "version": "3.0.0",
+  "description": "Alles für deinen PC: prüfen, aufräumen, reparieren und sichern",
+  "author": "onemultimedia",
+  "homepage": "https://oneberlinmedia.de",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.10.0",
+    "electron-builder": "26.17.0"
+  },
+  "build": {
+    "appId": "de.onemultimedia.onepcguard",
+    "productName": "Rundumheld",
+    "copyright": "© onemultimedia",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "config/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "language": "1031",
+      "createDesktopShortcut": true,
+      "shortcutName": "Rundumheld",
+      "artifactName": "Rundumheld-Setup-${version}.exe",
+      "include": "build/installer.nsh"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mbverlagberlin-afk",
+        "repo": "onepc-guard",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.8.10"
+  }
+}

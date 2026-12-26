@@ -1,1 +1,0 @@
-# Laufzeit: nur die Python-Standardbibliothek (tkinter liegt Python unter Windows bei).
