@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+    <title>PC-Pflege</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <img src="logo.svg" alt="" width="42" height="42">
+            <div><strong id="brand-name"></strong><span id="brand-claim"></span></div>
+        </div>
+        <nav aria-label="Bereiche"></nav>
+        <button class="license-badge" id="license-badge" data-page="license"></button>
+    </aside>
+    <div class="main-col">
+        <div id="update-bar" hidden></div>
+        <main id="content" tabindex="-1"></main>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="icons.js"></script>
+    <script src="app.js"></script>
+    <script src="tools.js"></script>
+    <script src="start.js"></script>
+</body>
+</html>
