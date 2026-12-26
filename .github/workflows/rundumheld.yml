@@ -61,6 +61,13 @@ jobs:
           Start-Process "$env:RUNNER_TEMP\OnePC-Guard-Setup-1.1.2.exe" -ArgumentList '/S' -Wait
           $old = 'C:\Program Files\OnePC Guard\OnePC Guard.exe'
           if (-not (Test-Path $old)) { throw 'Alte Version nicht installiert' }
+          # Gegenprobe: Startet die bisherige Version auf diesem Rechner mit Sandbox?
+          $p = Start-Process $old -PassThru -RedirectStandardError "$env:RUNNER_TEMP\alt.txt"
+          Start-Sleep 12
+          "Gegenprobe 1.1.2: beendet=$($p.HasExited) Code=$($p.ExitCode)"
+          Get-Content "$env:RUNNER_TEMP\alt.txt" -Tail 3
+          Get-Process 'OnePC Guard' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
           $first = [DateTimeOffset]::UtcNow.AddDays(-3).ToUnixTimeMilliseconds()
           New-Item "$env:APPDATA\OnePC Guard", C:\quelle, C:\ziel -ItemType Directory -Force | Out-Null
           Set-Content "$env:APPDATA\OnePC Guard\settings.json" "{`"firstRun`":$first,`"backup`":{`"sources`":[`"C:\\quelle`"],`"target`":`"C:\\ziel`",`"keepDays`":30,`"schedule`":`"daily`",`"time`":`"12:00`"}}"
@@ -76,6 +83,13 @@ jobs:
           "Aufgabe: $($action.Execute) $($action.Arguments)"
           if ($action.Execute -notlike '*Rundumheld.exe*') { throw 'Geplante Sicherung zeigt noch auf das alte Programm' }
           Get-ChildItem 'C:\Users\Public\Desktop', "$env:USERPROFILE\Desktop" -Filter *.lnk | Select-Object Name
+
+          $p = Start-Process $exe.FullName -PassThru -RedirectStandardError "$env:RUNNER_TEMP\neu.txt"
+          Start-Sleep 12
+          "Gegenprobe Rundumheld: beendet=$($p.HasExited) Code=$($p.ExitCode)"
+          Get-Content "$env:RUNNER_TEMP\neu.txt" -Tail 3
+          Get-Process Rundumheld -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
 
           npm install --no-save --no-audit --no-fund playwright-core
           node ci/windows-app.js $exe.FullName $first

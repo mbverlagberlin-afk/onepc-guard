@@ -1,4 +1,5 @@
 'use strict';
+// Ohne Sandbox, weil Chromium sie auf den Testrechnern von GitHub nicht starten kann.
 // Startet das installierte Programm, öffnet jeden Bereich und prüft den Umzug von OnePC Guard.
 const assert = require('node:assert');
 const fs = require('fs');
@@ -9,7 +10,7 @@ const { _electron } = require('playwright-core');
 const task = (name) => { try { return execFileSync('schtasks', ['/Query', '/TN', name, '/XML'], { encoding: 'utf8', stdio: 'pipe' }); } catch { return null; } };
 
 (async () => {
-    const app = await _electron.launch({ executablePath: process.argv[2], timeout: 60000 });
+    const app = await _electron.launch({ executablePath: process.argv[2], args: ['--no-sandbox'], timeout: 60000 });
     app.process().stdout.on('data', (d) => console.log('[App]', String(d).trim()));
     app.process().stderr.on('data', (d) => console.log('[App]', String(d).trim()));
     app.process().on('exit', (code) => console.log('[App] beendet mit Code', code));
