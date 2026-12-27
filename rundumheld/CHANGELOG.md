@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.0.1
+
+- Rundumheld ist jetzt kostenlos. Nach 14 Tagen trägst du eine kostenlose Lizenz aus dem Shop ein, sie gilt ein Jahr für einen PC
+- Vorhandene Lizenzschlüssel gelten weiter
+
 ## 3.0.0
 
 **Aus OnePC Guard wird Rundumheld**
