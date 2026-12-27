@@ -221,6 +221,7 @@ pages.overview = async () => {
                 <p class="muted">${!o.backupConfigured ? 'Noch nicht eingerichtet' : (o.lastBackup ? (o.lastBackup.ok ? 'Gesichert' : 'Mit Fehlern') + ', ' + esc(dateTime(o.lastBackup.at)) : 'Noch nicht gesichert')}</p>
                 <button class="button" data-action="go" data-target="backup">${o.backupConfigured ? 'Öffnen' : 'Einrichten'}</button></div>
         </div>
+        <div id="ad"></div>
         <section class="panel"><div class="row"><div class="spacer"><strong>Jede Woche automatisch pflegen</strong><p class="muted">Sonntags um 11 Uhr, wenn der PC an ist.</p></div>
             <input type="checkbox" class="toggle" data-setting="careWeekly" aria-label="Jede Woche automatisch pflegen" ${o.careWeekly ? 'checked' : ''} ${off(locked() && !o.careWeekly)}></div></section>
         ${o.platform !== 'win32' ? '<div class="notice"><p>Die Prüfungen funktionieren nur unter Windows.</p></div>' : ''}`;
@@ -474,12 +475,30 @@ document.getElementById('update-bar').addEventListener('click', (event) => {
     }
 });
 
+/** Banner einsetzen, wo die Seite einen Platz dafür hat. Gezählt wird erst, wenn es wirklich zu sehen ist. */
+async function showAd() {
+    const place = document.getElementById('ad');
+    const ad = place && await call('ad:get').catch(() => null);
+    if (!ad || !place.isConnected) {
+        return;
+    }
+    place.innerHTML = `<span class="ad-label">${esc(ad.label)}</span><button class="ad" data-action="ad" data-id="${ad.id}"><img src="${esc(ad.image)}" alt="${esc(ad.title || 'Werbung')}"></button>`;
+    const observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting) && document.visibilityState === 'visible') {
+            observer.disconnect();
+            call('ad:seen', ad.id).catch(() => {});
+        }
+    }, { threshold: 0.5 });
+    observer.observe(place.querySelector('.ad'));
+}
+
 async function render() {
     const page = state.page;
     try {
         const html = await pages[page]();
         if (state.page === page) {
             content.innerHTML = html;
+            showAd();
         }
     } catch (error) {
         content.innerHTML = `<h1>Fehler</h1><div class="notice bad"><p>${esc(error.message)}</p></div>`;
@@ -491,6 +510,7 @@ async function render() {
 const actions = {
     go: (el) => go(el.dataset.target),
     open: (el) => call('app:open', el.dataset.target).catch(fail),
+    ad: (el) => call('ad:open', Number(el.dataset.id)).catch(fail),
 
     async care() {
         state.care = { running: true, steps: [] };

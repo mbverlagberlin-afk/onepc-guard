@@ -63,6 +63,10 @@ main > * { max-width: 980px; }
 .small { font-size: 13px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; }
 .panel > h2 { margin-bottom: 12px; }
+#ad:not(:empty) { margin-bottom: 16px; }
+.ad-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.ad { display: block; max-width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.ad img { display: block; max-width: 100%; max-height: 180px; border-radius: 10px; }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .spacer { flex: 1; min-width: 220px; }
 .stack > * + * { margin-top: 10px; }

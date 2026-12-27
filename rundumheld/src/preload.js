@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const INVOKE = [
-    'app:brand', 'app:overview', 'app:open',
+    'app:brand', 'app:overview', 'app:open', 'ad:get', 'ad:seen', 'ad:open',
     'security:check', 'security:update-signatures',
     'scan:start', 'scan:cancel', 'scan:choose-folder',
     'clean:analyze', 'clean:run', 'clean:large-files', 'file:show', 'file:trash',

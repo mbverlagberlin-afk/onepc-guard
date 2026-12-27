@@ -26,6 +26,7 @@ const files = require('./lib/files');
 const { reportHtml } = require('./lib/report');
 const { runCare } = require('./lib/care');
 const { migrateSettings } = require('./lib/migrate');
+const { Ads } = require('./lib/ads');
 
 const TASK_NAME = `${NAME} Sicherung`;
 const AUTOSTART_TASK = `${NAME} Autostart`;
@@ -55,6 +56,7 @@ let tray = null;
 let quitting = false;
 let store;
 let license;
+let ads;
 let remote;
 let updater;
 let backupRunning = false;
@@ -402,6 +404,13 @@ function registerHandlers() {
     });
 
     // Sicherheitscheck ist immer frei nutzbar, auch ohne Lizenz.
+    handle('ad:get', () => ads.get());
+    handle('ad:seen', (id) => ads.seen(id));
+    handle('ad:open', (id) => {
+        const url = ads.target(id);
+        return url ? shell.openExternal(url) : undefined;
+    });
+
     handle('security:check', () => runSecurity());
 
     handle('security:update-signatures', async () => {
@@ -580,8 +589,16 @@ function registerHandlers() {
     });
 
     handle('license:state', () => license.state());
-    handle('license:activate', (key) => license.activate(key));
-    handle('license:deactivate', () => license.deactivate());
+    handle('license:activate', async (key) => {
+        const state = await license.activate(key);
+        ads.reset();
+        return state;
+    });
+    handle('license:deactivate', async () => {
+        const state = await license.deactivate();
+        ads.reset();
+        return state;
+    });
     handle('license:refresh', () => license.refresh({ force: true }));
 
     handle('settings:get', () => ({ ...settings(), remoteState: remote.state, update: updater.state(), version: app.getVersion() }));
@@ -755,6 +772,7 @@ if (!app.requestSingleInstanceLock()) {
             backup: { sources: [], target: '', keepDays: 30, schedule: 'off', time: '12:00' },
         });
         license = new LicenseManager({ store, config, deviceId: getDeviceId(store) });
+        ads = new Ads({ serverUrl: config.serverUrl, licenseKey: () => license.licenseKey() });
 
         updater = createUpdater({ app, onState: (state) => send('update:state', state) });
         remote = new RemoteLink({

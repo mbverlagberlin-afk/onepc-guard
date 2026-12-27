@@ -1,5 +1,9 @@
 # Änderungen
 
+## 3.1.0
+
+- Auf der Übersicht kann ein Werbebanner erscheinen. Mit HolDir Plus ist Rundumheld ohne Werbung
+
 ## 3.0.1
 
 - Rundumheld ist jetzt kostenlos. Nach 14 Tagen trägst du eine kostenlose Lizenz aus dem Shop ein, sie gilt ein Jahr für einen PC
