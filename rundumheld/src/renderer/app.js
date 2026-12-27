@@ -72,11 +72,11 @@ function locked() {
     return state.license && !state.license.fullAccess;
 }
 
-function lockNotice(text = 'Ansehen kannst du hier alles. Zum Ändern brauchst du die Vollversion.') {
+function lockNotice(text = 'Ansehen kannst du hier alles. Zum Ändern brauchst du eine kostenlose Lizenz.') {
     if (!locked()) {
         return '';
     }
-    return `<div class="notice"><p><strong>${esc(text)}</strong><br>${esc(BRAND.price)} im Jahr für einen PC.</p>
+    return `<div class="notice"><p><strong>${esc(text)}</strong><br>Du holst sie im Shop für 0 €, sie gilt ein Jahr für einen PC.</p>
         <button class="button primary" data-action="go" data-target="license">Vollversion freischalten</button></div>`;
 }
 
@@ -184,7 +184,7 @@ pages.overview = async () => {
 
     let notice = '';
     if (l.status === 'trial') {
-        notice = `<div class="notice info"><p>Du testest gerade alle Funktionen. Noch <strong>${plural(l.daysLeft, 'Tag', 'Tage')}</strong>, danach ${esc(BRAND.price)} im Jahr oder die kostenlose Basisversion.</p>
+        notice = `<div class="notice info"><p>Du testest gerade alle Funktionen. Noch <strong>${plural(l.daysLeft, 'Tag', 'Tage')}</strong>, danach brauchst du eine kostenlose Lizenz aus dem Shop.</p>
             <button class="button" data-action="open" data-target="shop">Zum Shop</button>
             <button class="button" data-action="go" data-target="license">Schlüssel eingeben</button></div>`;
     } else if (!l.fullAccess) {
@@ -271,7 +271,7 @@ pages.scan = async () => {
     }
     const no = s.running || !o.defenderAvailable;
     return `${head('Virenprüfung', 'Durchsucht deinen PC mit Microsoft Defender, dem Virenschutz von Windows.')}
-        ${lockNotice('Die Schnellprüfung ist kostenlos. Alles Weitere gehört zur Vollversion.')}
+        ${lockNotice('Die Schnellprüfung ist kostenlos. Für alles Weitere brauchst du eine kostenlose Lizenz.')}
         ${!o.defenderAvailable ? '<div class="notice"><p>Microsoft Defender ist hier nicht verfügbar. Nutzt du ein anderes Virenschutzprogramm, starte die Prüfung bitte dort.</p></div>' : ''}
         ${result}
         <div class="grid">
@@ -339,7 +339,7 @@ pages.backup = async () => {
         : '<p class="muted">Noch keine älteren Fassungen vorhanden.</p>';
 
     return `${head('Sicherung', 'Kopiert deine Ordner auf eine externe Festplatte oder ein Netzlaufwerk. Ältere Fassungen geänderter und gelöschter Dateien bleiben erhalten.')}
-        ${lockNotice('Wiederherstellen geht immer. Neue Sicherungen gehören zur Vollversion.')}
+        ${lockNotice('Wiederherstellen geht immer. Für neue Sicherungen brauchst du eine kostenlose Lizenz.')}
         ${lastHtml}
         <section class="panel">
             <h2>Was soll gesichert werden?</h2>
@@ -402,7 +402,7 @@ pages.license = async () => {
     return `${head('Lizenz', 'Alle Funktionen, ein Preis.')}
         ${status}
         ${licensed ? '' : `<div class="grid">
-            <div class="card"><h2>Vollversion</h2><span class="value">${esc(BRAND.price)} im Jahr</span>
+            <div class="card"><h2>Vollversion</h2><span class="value">${esc(BRAND.price)}</span>
                 <p class="muted">Alle Werkzeuge für einen PC: Rundum-Pflege, Sicherung, Aufräumen, Autostart, Programme, Reparieren, Privatsphäre und mehr.</p>
                 <button class="button primary" data-action="open" data-target="shop">Im Shop kaufen</button></div>
             <div class="card"><h2>Basisversion</h2><span class="value">Kostenlos</span>

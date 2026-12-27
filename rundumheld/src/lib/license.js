@@ -109,7 +109,7 @@ class LicenseManager {
             };
 
             if (expiresAt && now > expiresAt) {
-                return { ...base, status: 'expired', fullAccess: false, message: 'Deine Lizenz ist abgelaufen. Bitte verlängere sie im Shop.' };
+                return { ...base, status: 'expired', fullAccess: false, message: 'Deine Lizenz ist abgelaufen. Hol dir im Shop kostenlos eine neue.' };
             }
             if (now - lastValidated > this.config.offlineGraceDays * DAY) {
                 return { ...base, status: 'offline', fullAccess: false, message: 'Die Lizenz konnte länger nicht geprüft werden. Bitte verbinde den PC mit dem Internet.' };
@@ -121,7 +121,7 @@ class LicenseManager {
         const daysLeft = Math.max(0, this.config.trialDays - used);
         return daysLeft > 0
             ? { status: 'trial', fullAccess: true, daysLeft }
-            : { status: 'trial-ended', fullAccess: false, daysLeft: 0, message: 'Die Testphase ist abgelaufen. Bitte gib einen Lizenzschlüssel ein.' };
+            : { status: 'trial-ended', fullAccess: false, daysLeft: 0, message: 'Die Testphase ist abgelaufen. Bitte gib deinen kostenlosen Lizenzschlüssel ein.' };
     }
 
     /** Lizenzschlüssel, solange eine gültige Vollversion aktiv ist. */

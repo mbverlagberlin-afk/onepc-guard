@@ -1,6 +1,6 @@
 # Rundumheld
 
-Windows-Programm zum Prüfen, Aufräumen, Reparieren und Sichern. Nachfolger von OnePC Guard, 14 Tage kostenlos testen, danach 9,99 € im Jahr für einen PC. Verkauf und Hilfe über oneberlinmedia.de.
+Windows-Programm zum Prüfen, Aufräumen, Reparieren und Sichern. Nachfolger von OnePC Guard, kostenlos, nach 14 Tagen mit einer kostenlosen Lizenz für einen PC. Verkauf und Hilfe über oneberlinmedia.de.
 
 ## Funktionen
 

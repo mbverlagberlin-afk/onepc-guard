@@ -6,6 +6,6 @@ module.exports = {
     NAME: 'Rundumheld',
     OLD_NAME: 'OnePC Guard',
     CLAIM: 'Alles für deinen PC',
-    PRICE: '9,99 €',
+    PRICE: 'Kostenlos',
     APP_ID: 'de.onemultimedia.onepcguard',
 };
