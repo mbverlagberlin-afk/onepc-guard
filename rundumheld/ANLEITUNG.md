@@ -12,6 +12,7 @@ Windows-Programm zum Prüfen, Aufräumen, Reparieren und Sichern. Nachfolger von
 | Privatsphäre, Autostart, Programme, Reparieren | ansehen | ändern |
 | Passwörter | alles | |
 | Aufräumen, doppelte und große Dateien | suchen | entfernen, Schredder |
+| Daten vom Handy | alles | |
 | Sicherung | wiederherstellen | sichern, Zeitplan |
 | Mein PC, Netzwerk | Anzeigen, Verbindungstest | Optimieren, PDF-Bericht, WLAN-Passwörter |
 
@@ -36,6 +37,13 @@ Keine ZIP-Datei an ein Release hängen: Die Python-Versionen 2.x würden sie lad
 - Der PC meldet sich jede Minute beim Shop (nur bei eingeschalteter Verbindung) und holt Aufträge ab; es wird kein Port am PC geöffnet. Aufträge verfallen nach 6 Stunden, wenn der PC nicht erreichbar ist.
 - Auf dem Handy über „Zum Home-Bildschirm“ (iPhone: Teilen-Menü; Android: Browsermenü) als App installieren.
 - Sicherheits- oder Cache-Plugins dürfen `/wp-json/onepc/` und `/onepc-app/` nicht blockieren bzw. zwischenspeichern.
+
+## Daten vom Handy (App HolDirDaten)
+
+- Die Android-App liegt im öffentlichen Projekt `eigener-app-store-auf-webseite` unter `holdirdaten/`.
+- Der PC lauscht nur, solange der Empfang eingeschaltet ist (TCP 47800, UDP 47801, nur eigenes Netz). Nach einer Stunde ohne Übertragung schaltet er sich ab.
+- Verbunden wird einmal mit einem Code, ohne Konto und ohne Server. Die Dateien landen in „Vom Handy“ im Benutzerordner.
+- Wer das Protokoll in `src/lib/phone.js` ändert, muss die App mitziehen. „Handy und PC“ in GitHub Actions prüft beide zusammen.
 
 ## Lizenzen verwalten
 
