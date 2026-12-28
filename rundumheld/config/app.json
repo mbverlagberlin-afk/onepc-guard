@@ -1,10 +1,10 @@
 {
   "product": "onepc-guard",
   "serverUrl": "https://oneberlinmedia.de",
-  "shopUrl": "https://oneberlinmedia.de/software/onepc-guard/",
+  "donateUrl": "https://oneberlinmedia.de/software/#unterstuetzen",
+  "keyUrl": "https://oneberlinmedia.de/software/onepc-guard/#schluessel",
   "supportUrl": "https://oneberlinmedia.de/software/support/",
   "publicKey": "W6Uf/XlkdQrz6vvrS6zFSuxLAFrlAlULgTGoAQm7qmU=",
-  "trialDays": 14,
   "revalidateDays": 7,
   "offlineGraceDays": 30
 }

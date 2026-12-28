@@ -15,7 +15,7 @@ const backup = require('./lib/backup');
 const { isWindows } = require('./lib/powershell');
 const { RemoteLink } = require('./lib/remote');
 const { createUpdater } = require('./lib/updater');
-const { NAME, OLD_NAME, PRICE, CLAIM, APP_ID } = require('./lib/brand');
+const { NAME, OLD_NAME, CLAIM, APP_ID } = require('./lib/brand');
 const startup = require('./lib/startup');
 const programs = require('./lib/programs');
 const repair = require('./lib/repair');
@@ -47,7 +47,8 @@ const OPEN_TARGETS = {
     remotedesktop: { uri: 'ms-settings:remotedesktop' },
     uac: { command: ['UserAccountControlSettings.exe', []] },
     bitlocker: { command: ['control.exe', ['/name', 'Microsoft.BitLockerDriveEncryption']] },
-    shop: { uri: config.shopUrl },
+    donate: { uri: config.donateUrl },
+    key: { uri: config.keyUrl },
     mobileapp: { uri: config.serverUrl.replace(/\/$/, '') + '/onepc-app/' },
     support: { uri: config.supportUrl },
     phoneapp: { uri: config.serverUrl.replace(/\/$/, '') + '/app-store/#rundumheldmobil' },
@@ -69,14 +70,6 @@ const knownFiles = new Set();
 let shredFiles = [];
 
 /* ----------------------------------------------------------------------- */
-
-function requireFullAccess() {
-    if (!license.state().fullAccess) {
-        const error = new Error('Für diese Funktion wird eine gültige Lizenz benötigt.');
-        error.code = 'LICENSE_REQUIRED';
-        throw error;
-    }
-}
 
 function handle(channel, fn) {
     ipcMain.handle(channel, async (event, ...args) => {
@@ -128,7 +121,6 @@ async function applyBackupSchedule(settings) {
 }
 
 async function performBackup() {
-    requireFullAccess();
     if (backupRunning) {
         throw new Error('Es läuft bereits eine Sicherung.');
     }
@@ -208,7 +200,6 @@ async function migrateTasks() {
 }
 
 async function performCare() {
-    requireFullAccess();
     if (careRunning) {
         throw new Error('Die Rundum-Pflege läuft schon.');
     }
@@ -331,7 +322,6 @@ const ACTIVITY = {
 };
 
 async function executeRemote(type) {
-    requireFullAccess();
     send('remote:activity', { type, running: true });
     try {
         if (type === 'scan-quick' || type === 'scan-full') {
@@ -408,7 +398,7 @@ let registered = false;
 
 function registerHandlers() {
     registered = true;
-    handle('app:brand', () => ({ name: NAME, claim: CLAIM, price: PRICE }));
+    handle('app:brand', () => ({ name: NAME, claim: CLAIM }));
     handle('app:overview', () => ({
         careWeekly: Boolean(store.get('careWeekly')),
         careRunning,
@@ -448,16 +438,11 @@ function registerHandlers() {
     handle('security:check', () => runSecurity());
 
     handle('security:update-signatures', async () => {
-        requireFullAccess();
         await scanner.updateSignatures();
         return true;
     });
 
-    // Die Schnellprüfung bleibt auch ohne Lizenz nutzbar.
     handle('scan:start', async (type, target) => {
-        if (type !== 'quick') {
-            requireFullAccess();
-        }
         const result = await scanner.startScan(type, target);
         if (!result.cancelled) {
             remember('lastScan', { type, threats: result.threats.length, threatsFound: result.threatsFound });
@@ -472,7 +457,6 @@ function registerHandlers() {
 
     handle('clean:analyze', () => analyzeCleanable());
     handle('clean:run', async (ids) => {
-        requireFullAccess();
         const result = await cleaner.clean(Array.isArray(ids) ? ids : []);
         remember('lastClean', { freed: result.freed });
         return result;
@@ -489,13 +473,11 @@ function registerHandlers() {
         return groups;
     });
     handle('files:choose-shred', async () => {
-        requireFullAccess();
         const result = await dialog.showOpenDialog(mainWindow, { title: 'Dateien zum Schreddern auswählen', properties: ['openFile', 'multiSelections'] });
         shredFiles = result.canceled ? [] : result.filePaths;
         return shredFiles;
     });
     handle('files:shred', async () => {
-        requireFullAccess();
         const list = shredFiles;
         shredFiles = [];
         const result = { done: 0, errors: [] };
@@ -515,48 +497,39 @@ function registerHandlers() {
     handle('care:run', () => performCare());
     handle('startup:list', () => startup.list());
     handle('startup:set', (source, name, enabled) => {
-        requireFullAccess();
         return startup.setEnabled(String(source), String(name), Boolean(enabled));
     });
     handle('programs:list', () => programs.list());
     handle('programs:upgrades', () => programs.upgrades());
     handle('programs:upgrade', (id) => {
-        requireFullAccess();
         return programs.upgrade(String(id));
     });
     handle('programs:uninstall', (id) => {
-        requireFullAccess();
         return programs.uninstall(String(id));
     });
     handle('repair:list', () => repair.list());
     handle('repair:run', (id) => {
-        requireFullAccess();
         return repair.run(String(id), (percent) => send('repair:progress', { id, percent }));
     });
     handle('system:info', () => system.info());
     handle('system:drives', () => system.drives());
     handle('system:live', () => system.live());
     handle('system:optimize', (letter) => {
-        requireFullAccess();
         return system.optimize(String(letter));
     });
     handle('system:report', () => {
-        requireFullAccess();
         return saveReport();
     });
     handle('network:status', () => network.status());
     handle('network:test', () => network.test(new URL(config.serverUrl).hostname));
     handle('network:wifi', () => {
-        requireFullAccess();
         return network.wifi();
     });
     handle('privacy:list', () => privacy.list());
     handle('privacy:set', (id, on) => {
-        requireFullAccess();
         return privacy.set(String(id), Boolean(on));
     });
     handle('file:trash', async (file) => {
-        requireFullAccess();
         if (!knownFiles.has(String(file))) {
             throw new Error('Diese Datei steht nicht in der Liste.');
         }
@@ -582,9 +555,6 @@ function registerHandlers() {
             schedule: input.schedule === 'daily' ? 'daily' : 'off',
             time: /^\d{2}:\d{2}$/.test(input.time) ? input.time : '12:00',
         };
-        if (settings.schedule === 'daily') {
-            requireFullAccess();
-        }
         if (settings.target && settings.sources.length) {
             backup.validate(settings.sources, settings.target);
         }
@@ -677,15 +647,12 @@ function registerHandlers() {
             store.set('autostart', input.autostart);
         }
         if (typeof input.careWeekly === 'boolean') {
-            if (input.careWeekly) {
-                requireFullAccess();
-            }
             await applyCareSchedule(input.careWeekly);
             store.set('careWeekly', input.careWeekly);
         }
         if (typeof input.remote === 'boolean') {
             if (input.remote && !license.licenseKey()) {
-                const error = new Error('Die Verbindung mit der OnePC-App ist mit der Vollversion verfügbar.');
+                const error = new Error('Für die Verbindung mit der OnePC-App brauchst du einen Lizenzschlüssel.');
                 error.code = 'LICENSE_REQUIRED';
                 throw error;
             }
@@ -809,7 +776,7 @@ function catchUpBackup() {
     const settings = store.get('backup');
     const last = store.get('lastBackup');
     const due = !last || Date.now() - Date.parse(last.at) > 26 * 60 * 60 * 1000;
-    if (settings.schedule === 'daily' && settings.target && settings.sources.length && due && license.state().fullAccess) {
+    if (settings.schedule === 'daily' && settings.target && settings.sources.length && due) {
         backupAndNotify();
     }
 }

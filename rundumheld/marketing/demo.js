@@ -5,7 +5,7 @@
     const ago = (h) => new Date(now - h * 3600e3).toISOString();
     const data = {
         'app:brand': window.DEMO_BRAND,
-        'app:overview': { version: '3.0.0', platform: 'win32', license: window.DEMO_LICENSE || { status: 'licensed', fullAccess: true, key: 'OPC-****-****-****-7KQ2', expiresAt: new Date(now + 300 * 864e5).toISOString(), maxActivations: 1 },
+        'app:overview': { version: '3.0.0', platform: 'win32', license: window.DEMO_LICENSE || { status: 'licensed', key: 'OPC-****-****-****-7KQ2', expiresAt: new Date(now + 300 * 864e5).toISOString(), maxActivations: 1 },
             defenderAvailable: true, lastSecurity: { score: 92, at: ago(1), problems: 1 }, lastScan: { threatsFound: false, at: ago(20) }, lastClean: { freed: 6.4 * GB, at: ago(44) }, lastBackup: { ok: true, at: ago(3), stats: { copied: 214, unchanged: 18320, versioned: 12 } }, backupConfigured: true, careWeekly: true },
         'security:check': { score: 92, checkedAt: ago(0), startup: [], checks: [
             ['Virenschutz', 'ok', 'Microsoft Defender mit Echtzeitschutz ist aktiv.'], ['Virendefinitionen', 'ok', 'Die Virendefinitionen sind aktuell.'], ['Firewall', 'ok', 'Die Windows-Firewall ist für alle Netzwerke aktiv.'], ['Windows-Updates', 'ok', 'Letztes Update vor 6 Tagen.'], ['Windows-Version', 'ok', 'Microsoft Windows 11 Home wird unterstützt.'], ['Benutzerkontensteuerung', 'ok', 'Die Benutzerkontensteuerung ist aktiv.'], ['Speicherplatz', 'ok', '212,4 GB von 476,3 GB frei auf C:.']].map(([title, status, detail]) => ({ title, status, detail }))

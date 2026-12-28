@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.4.0
+
+- Alle Funktionen sind kostenlos und ohne Zeitbegrenzung. Kein Test, der abläuft, und kein Schlüssel nötig
+- Neu: Zahl, was du willst. Wer mag, unterstützt Rundumheld freiwillig mit einem Betrag seiner Wahl
+- Vorhandene Lizenzschlüssel gelten unverändert weiter
+
 ## 3.3.0
 
 - Neu: Daten vom Handy. Zusammen mit der App Rundumheld Mobil kommen Fotos, Videos, Musik und Dokumente verschlüsselt über das WLAN auf den PC

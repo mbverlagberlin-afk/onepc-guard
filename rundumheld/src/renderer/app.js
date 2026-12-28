@@ -1,7 +1,7 @@
 'use strict';
 
 const content = document.getElementById('content');
-let BRAND = { name: '', claim: '', price: '' };
+let BRAND = { name: '', claim: '' };
 const state = {
     page: 'overview',
     license: null,
@@ -61,23 +61,11 @@ async function call(channel, ...args) {
 
 function fail(error) {
     if (error.code === 'LICENSE_REQUIRED') {
-        toast('Für diese Funktion wird eine Lizenz benötigt.', true);
+        toast('Dafür brauchst du einen Lizenzschlüssel.', true);
         go('license');
         return;
     }
     toast(error.message, true);
-}
-
-function locked() {
-    return state.license && !state.license.fullAccess;
-}
-
-function lockNotice(text = 'Ansehen kannst du hier alles. Zum Ändern brauchst du eine kostenlose Lizenz.') {
-    if (!locked()) {
-        return '';
-    }
-    return `<div class="notice"><p><strong>${esc(text)}</strong><br>Du holst sie im Shop für 0 €, sie gilt ein Jahr für einen PC.</p>
-        <button class="button primary" data-action="go" data-target="license">Vollversion freischalten</button></div>`;
 }
 
 function statusIcon(status) {
@@ -147,14 +135,8 @@ function renderLicenseBadge() {
         el.innerHTML = '';
         return;
     }
-    const text = {
-        licensed: ['Vollversion', l.expiresAt ? 'Gültig bis ' + new Date(l.expiresAt).toLocaleDateString('de-DE') : 'Unbegrenzt gültig'],
-        trial: ['Testversion', `Noch ${plural(l.daysLeft, 'Tag', 'Tage')}`],
-        'trial-ended': ['Basisversion', 'Vollversion freischalten'],
-        expired: ['Lizenz abgelaufen', 'Bitte verlängern'],
-        offline: ['Lizenzprüfung nötig', 'Bitte Internet verbinden'],
-    }[l.status] || ['', ''];
-    el.innerHTML = `<strong>${esc(text[0])}</strong>${esc(text[1])}`;
+    const until = l.status === 'licensed' && (l.expiresAt ? 'Schlüssel gültig bis ' + new Date(l.expiresAt).toLocaleDateString('de-DE') : 'Schlüssel unbegrenzt gültig');
+    el.innerHTML = `<strong>Unterstützen</strong>${esc(until || 'Zahl, was du willst')}`;
 }
 
 async function loadLicense() {
@@ -180,16 +162,6 @@ pages.overview = async () => {
     state.license = o.license;
     renderLicenseBadge();
     const sec = o.lastSecurity;
-    const l = o.license;
-
-    let notice = '';
-    if (l.status === 'trial') {
-        notice = `<div class="notice info"><p>Du testest gerade alle Funktionen. Noch <strong>${plural(l.daysLeft, 'Tag', 'Tage')}</strong>, danach brauchst du eine kostenlose Lizenz aus dem Shop.</p>
-            <button class="button" data-action="open" data-target="shop">Zum Shop</button>
-            <button class="button" data-action="go" data-target="license">Schlüssel eingeben</button></div>`;
-    } else if (!l.fullAccess) {
-        notice = lockNotice('Sicherheitscheck, Schnellprüfung und Wiederherstellung sind weiter kostenlos.');
-    }
 
     const title = !sec ? 'Wie geht es deinem PC?'
         : (sec.problems ? `${plural(sec.problems, 'Punkt braucht', 'Punkte brauchen')} deine Aufmerksamkeit` : 'Deinem PC geht es gut');
@@ -197,14 +169,13 @@ pages.overview = async () => {
     const steps = running ? state.care.steps : (state.care && state.care.steps);
 
     return `${head('Übersicht', 'So steht es um deinen PC.')}
-        ${notice}
         <section class="panel hero">
             ${ring(sec ? sec.score : null)}
             <div>
                 <h2>${title}</h2>
                 <p class="muted">${sec ? 'Zuletzt geprüft: ' + esc(dateTime(sec.at)) : 'Der Sicherheitscheck liest nur Einstellungen aus und ändert nichts.'}</p>
                 <div class="row">
-                    <button class="button primary big" data-action="care" ${off(running || locked())}>${running ? 'Pflege läuft …' : 'Rundum-Pflege starten'}</button>
+                    <button class="button primary big" data-action="care" ${off(running)}>${running ? 'Pflege läuft …' : 'Rundum-Pflege starten'}</button>
                     <button class="button big" data-action="go" data-target="security">Sicherheit prüfen</button>
                 </div>
             </div>
@@ -223,7 +194,7 @@ pages.overview = async () => {
         </div>
         <div id="ad"></div>
         <section class="panel"><div class="row"><div class="spacer"><strong>Jede Woche automatisch pflegen</strong><p class="muted">Sonntags um 11 Uhr, wenn der PC an ist.</p></div>
-            <input type="checkbox" class="toggle" data-setting="careWeekly" aria-label="Jede Woche automatisch pflegen" ${o.careWeekly ? 'checked' : ''} ${off(locked() && !o.careWeekly)}></div></section>
+            <input type="checkbox" class="toggle" data-setting="careWeekly" aria-label="Jede Woche automatisch pflegen" ${o.careWeekly ? 'checked' : ''}></div></section>
         ${o.platform !== 'win32' ? '<div class="notice"><p>Die Prüfungen funktionieren nur unter Windows.</p></div>' : ''}`;
 };
 
@@ -272,19 +243,18 @@ pages.scan = async () => {
     }
     const no = s.running || !o.defenderAvailable;
     return `${head('Virenprüfung', 'Durchsucht deinen PC mit Microsoft Defender, dem Virenschutz von Windows.')}
-        ${lockNotice('Die Schnellprüfung ist kostenlos. Für alles Weitere brauchst du eine kostenlose Lizenz.')}
         ${!o.defenderAvailable ? '<div class="notice"><p>Microsoft Defender ist hier nicht verfügbar. Nutzt du ein anderes Virenschutzprogramm, starte die Prüfung bitte dort.</p></div>' : ''}
         ${result}
         <div class="grid">
             <div class="card"><h2>Schnellprüfung</h2><p class="muted">Prüft die Stellen, an denen sich Schadprogramme meist verstecken.</p>
                 <button class="button primary" data-action="scan" data-type="quick" ${off(no)}>Starten</button></div>
             <div class="card"><h2>Vollständige Prüfung</h2><p class="muted">Prüft alle Dateien auf allen Laufwerken.</p>
-                <button class="button" data-action="scan" data-type="full" ${off(no || locked())}>Starten</button></div>
+                <button class="button" data-action="scan" data-type="full" ${off(no)}>Starten</button></div>
             <div class="card"><h2>Ordner prüfen</h2><p class="muted">Zum Beispiel Downloads oder einen USB-Stick.</p>
-                <button class="button" data-action="scan" data-type="custom" ${off(no || locked())}>Ordner wählen</button></div>
+                <button class="button" data-action="scan" data-type="custom" ${off(no)}>Ordner wählen</button></div>
         </div>
         <section class="panel"><div class="row"><p class="spacer">Neueste Virendefinitionen von Microsoft holen</p>
-            <button class="button" data-action="update-signatures" ${off(no || locked())}>Aktualisieren</button></div></section>`;
+            <button class="button" data-action="update-signatures" ${off(no)}>Aktualisieren</button></div></section>`;
 };
 
 pages.clean = async () => {
@@ -300,13 +270,13 @@ pages.clean = async () => {
                 <span class="num">${esc(bytes(item.size))}</span></li>`).join('')}</ul>
             <div class="row" style="margin-top:18px"><strong class="spacer">Gefunden: ${esc(bytes(total))}</strong>
                 <button class="button" data-action="clean-analyze" ${off(c.busy)}>Neu suchen</button>
-                <button class="button primary" data-action="clean-run" ${off(c.busy || locked())}>${c.busy ? 'Räumt auf …' : 'Auswahl entfernen'}</button></div>`;
+                <button class="button primary" data-action="clean-run" ${off(c.busy)}>${c.busy ? 'Räumt auf …' : 'Auswahl entfernen'}</button></div>`;
     } else {
         body = `<div class="row"><p class="spacer">Findet temporäre Dateien, Browser-Zwischenspeicher, Absturzberichte und den Inhalt des Papierkorbs.</p>
             <button class="button primary" data-action="clean-analyze">Suchen</button></div>`;
     }
     return `${head('Aufräumen', 'Schafft Platz. Deine persönlichen Dateien bleiben unberührt.')}
-        ${lockNotice()}<section class="panel">${body}</section>
+        <section class="panel">${body}</section>
         <section class="panel"><div class="row"><p class="spacer">Noch mehr Platz schaffst du mit doppelten und großen Dateien.</p>
             <button class="button" data-action="go" data-target="files">Dateien ansehen</button></div></section>`;
 };
@@ -340,7 +310,6 @@ pages.backup = async () => {
         : '<p class="muted">Noch keine älteren Fassungen vorhanden.</p>';
 
     return `${head('Sicherung', 'Kopiert deine Ordner auf eine externe Festplatte oder ein Netzlaufwerk. Ältere Fassungen geänderter und gelöschter Dateien bleiben erhalten.')}
-        ${lockNotice('Wiederherstellen geht immer. Für neue Sicherungen brauchst du eine kostenlose Lizenz.')}
         ${lastHtml}
         <section class="panel">
             <h2>Was soll gesichert werden?</h2>
@@ -366,7 +335,7 @@ pages.backup = async () => {
             <div class="row" style="margin-top:16px">
                 <button class="button" data-action="backup-save">Einstellungen speichern</button>
                 <span class="spacer"></span>
-                <button class="button primary" data-action="backup-run" ${state.backup.running || locked() || !s.target || !s.sources.length ? 'disabled' : ''}>Jetzt sichern</button>
+                <button class="button primary" data-action="backup-run" ${state.backup.running || !s.target || !s.sources.length ? 'disabled' : ''}>Jetzt sichern</button>
             </div>
         </section>
         <section class="panel"><h2>Ältere Fassungen</h2>${versions}</section>`;
@@ -378,39 +347,28 @@ pages.license = async () => {
     renderLicenseBadge();
     const licensed = l.status === 'licensed';
 
-    let status;
-    if (licensed) {
-        status = `<div class="notice ok"><p><strong>Die Vollversion ist aktiv.</strong> ${l.expiresAt ? 'Gültig bis ' + esc(new Date(l.expiresAt).toLocaleDateString('de-DE')) : 'Unbegrenzt gültig'}, für ${plural(l.maxActivations, 'PC', 'PCs')}.<br>
-            Schlüssel ${esc(l.key)}${l.customer ? `, ${esc(l.customer)}` : ''}</p></div>`;
-    } else if (l.status === 'trial') {
-        status = `<div class="notice info"><p>Du testest alle Funktionen. Noch <strong>${plural(l.daysLeft, 'Tag', 'Tage')}</strong>.</p></div>`;
-    } else {
-        status = `<div class="notice"><p>${esc(l.message)}</p></div>`;
-    }
-
-    const form = licensed
-        ? `<section class="panel stack"><h2>Lizenz auf diesem PC</h2>
-            <p class="muted">Neuer PC? Schalte die Lizenz hier ab, dann kannst du sie dort aktivieren.</p>
-            <div class="row"><button class="button" data-action="license-refresh">Lizenz prüfen</button>
+    const key = licensed
+        ? `<section class="panel stack"><h2>Dein Lizenzschlüssel ist aktiv</h2>
+            <p>${l.expiresAt ? 'Gültig bis ' + esc(new Date(l.expiresAt).toLocaleDateString('de-DE')) : 'Unbegrenzt gültig'}, für ${plural(l.maxActivations, 'PC', 'PCs')}. Schlüssel ${esc(l.key)}${l.customer ? `, ${esc(l.customer)}` : ''}</p>
+            <p class="muted">Neuer PC? Schalte den Schlüssel hier ab, dann kannst du ihn dort eingeben.</p>
+            <div class="row"><button class="button" data-action="license-refresh">Schlüssel prüfen</button>
             <button class="button danger" data-action="license-deactivate">Auf diesem PC abschalten</button></div></section>`
         : `<section class="panel stack"><h2>Lizenzschlüssel eingeben</h2>
-            <p class="muted">Du findest ihn in der E-Mail zur Bestellung und in deinem Kundenkonto auf oneberlinmedia.de.</p>
+            ${l.message ? `<p>${esc(l.message)}</p>` : ''}
+            <p class="muted">Du brauchst ihn nur für die OnePC-App auf dem Handy oder wenn du mit HolDir Plus keine Werbung sehen willst. Alles andere läuft ohne.</p>
             <form id="license-form" class="row">
                 <input class="key" id="license-key" type="text" aria-label="Lizenzschlüssel" placeholder="OPC-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" required>
-                <button class="button primary" type="submit">Aktivieren</button>
+                <button class="button" type="submit">Aktivieren</button>
+                <button class="button" type="button" data-action="open" data-target="key">Schlüssel kostenlos holen</button>
             </form></section>`;
 
-    return `${head('Lizenz', 'Alle Funktionen, ein Preis.')}
-        ${status}
-        ${licensed ? '' : `<div class="grid">
-            <div class="card"><h2>Vollversion</h2><span class="value">${esc(BRAND.price)}</span>
-                <p class="muted">Alle Werkzeuge für einen PC: Rundum-Pflege, Sicherung, Aufräumen, Autostart, Programme, Reparieren, Privatsphäre und mehr.</p>
-                <button class="button primary" data-action="open" data-target="shop">Im Shop kaufen</button></div>
-            <div class="card"><h2>Basisversion</h2><span class="value">Kostenlos</span>
-                <p class="muted">Sicherheitscheck, Schnellprüfung, Wiederherstellen, Passwörter und alle Anzeigen bleiben nach dem Test nutzbar.</p></div>
-        </div>`}
-        ${form}
-        <section class="panel"><div class="row"><p class="spacer">Fragen zur Lizenz oder zum Programm?</p>
+    return `${head('Unterstützen', 'Rundumheld ist kostenlos, mit allen Funktionen.')}
+        <section class="panel stack"><h2>Zahl, was du willst</h2>
+            <p>Gefällt dir Rundumheld? Dann kannst du die Entwicklung mit einem Betrag deiner Wahl unterstützen. Das ist freiwillig, einmalig und kein Abo.</p>
+            <div class="row"><button class="button primary big" data-action="open" data-target="donate">Betrag wählen</button></div>
+            <p class="muted small">Du wählst und bezahlst im Browser auf oneberlinmedia.de.</p></section>
+        ${key}
+        <section class="panel"><div class="row"><p class="spacer">Fragen zum Programm?</p>
             <button class="button" data-action="open" data-target="support">Hilfe und Kontakt</button></div></section>`;
 };
 
@@ -447,7 +405,7 @@ pages.settings = async () => {
                 <span>Zeigt den Zustand auf dem Handy und startet Prüfung und Aufräumen aus der Ferne. Übertragen werden Bewertung, gefundene Probleme, Ergebnisse und Programmversion, keine Dateien.</span></label>
                 <input type="checkbox" class="toggle" id="set-remote" data-setting="remote" ${st.remote ? 'checked' : ''} ${off(!licensed)}></li>
         </ul>
-        ${licensed ? '' : '<p class="muted small" style="margin-top:12px">Die Verbindung mit dem Handy gibt es mit gekaufter Lizenz.</p>'}</section>
+        ${licensed ? '' : '<p class="muted small" style="margin-top:12px">Für die Verbindung mit dem Handy brauchst du einen Lizenzschlüssel. Du bekommst ihn kostenlos unter „Unterstützen“.</p>'}</section>
         ${remoteStatus}
         <section class="panel"><div class="row"><p class="spacer">Melde dich in der App mit E-Mail-Adresse und Lizenzschlüssel aus der Bestellung an.</p>
             <button class="button" data-action="open" data-target="mobileapp">App-Adresse öffnen</button></div></section>
@@ -846,7 +804,7 @@ content.addEventListener('submit', async (event) => {
         fail(error);
         return;
     }
-    toast('Vielen Dank! Die Vollversion ist aktiviert.');
+    toast('Dein Lizenzschlüssel ist aktiviert.');
     await loadLicense();
     render();
 });

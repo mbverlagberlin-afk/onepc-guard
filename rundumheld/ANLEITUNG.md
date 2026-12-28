@@ -1,31 +1,31 @@
 # Rundumheld
 
-Windows-Programm zum Prüfen, Aufräumen, Reparieren und Sichern. Nachfolger von OnePC Guard, kostenlos, nach 14 Tagen mit einer kostenlosen Lizenz für einen PC. Verkauf und Hilfe über oneberlinmedia.de.
+Windows-Programm zum Prüfen, Aufräumen, Reparieren und Sichern. Nachfolger von OnePC Guard, kostenlos mit allen Funktionen. Wer mag, zahlt freiwillig (oneberlinmedia.de/software/#unterstuetzen).
 
 ## Funktionen
 
-| Bereich | Nach dem Test kostenlos | Vollversion |
-|---|---|---|
-| Übersicht | Bewertung | Rundum-Pflege, wöchentlicher Zeitplan |
-| Sicherheit | alles | |
-| Virenprüfung (Microsoft Defender) | Schnellprüfung | vollständige Prüfung, Ordner, Definitionen |
-| Privatsphäre, Autostart, Programme, Reparieren | ansehen | ändern |
-| Passwörter | alles | |
-| Aufräumen, doppelte und große Dateien | suchen | entfernen, Schredder |
-| Daten vom Handy | alles | |
-| Sicherung | wiederherstellen | sichern, Zeitplan |
-| Mein PC, Netzwerk | Anzeigen, Verbindungstest | Optimieren, PDF-Bericht, WLAN-Passwörter |
+| Bereich | Was es kann |
+|---|---|
+| Übersicht | Bewertung, Rundum-Pflege, wöchentlicher Zeitplan |
+| Sicherheit, Virenprüfung (Microsoft Defender) | Check, Schnellprüfung, vollständige Prüfung, Ordner, Definitionen |
+| Privatsphäre, Autostart, Programme, Reparieren, Passwörter | ansehen und ändern |
+| Aufräumen, doppelte und große Dateien | suchen, entfernen, Schredder |
+| Daten vom Handy | empfangen, ansehen, einsortieren |
+| Sicherung | sichern, Zeitplan, wiederherstellen |
+| Mein PC, Netzwerk | Anzeigen, Optimieren, PDF-Bericht, Verbindungstest, WLAN-Passwörter |
 
-Rundumheld ist kein eigenes Antivirenprogramm, es steuert Microsoft Defender. Bitte im Shop auch so beschreiben.
+Alles ist frei. Einen Lizenzschlüssel brauchen nur die OnePC-App und HolDir Plus (ohne Werbung). Vorhandene Schlüssel nie löschen.
 
-Der Name steht in `src/lib/brand.js` und `package.json`, der Preis in `src/lib/brand.js`. Diese Kennungen dürfen sich nicht ändern, sonst verlieren Kunden Lizenz oder Update: `appId`, `product`, `publicKey`, Schlüssel mit `OPC-`.
+Rundumheld ist kein eigenes Antivirenprogramm, es steuert Microsoft Defender. Bitte auf der Webseite auch so beschreiben.
+
+Der Name steht in `src/lib/brand.js` und `package.json`. Diese Kennungen dürfen sich nicht ändern, sonst verlieren Kunden Lizenz oder Update: `appId`, `product`, `publicKey`, Schlüssel mit `OPC-`.
 
 ## Neue Version veröffentlichen
 
 1. In `package.json` die `version` erhöhen und in `CHANGELOG.md` einen gleichnamigen Abschnitt ergänzen.
 2. Pushen. GitHub Actions baut und testet auf Windows, veröffentlicht aber nichts.
 3. Die Änderungen per Pull Request nach `main` übernehmen. Ist die Versionsnummer neu, baut, testet und veröffentlicht GitHub Actions sie von selbst. Danach holen sich alle Programme ab 1.1.0 das Update.
-4. Die neue Setup-Datei auch im Shop bereitstellen.
+4. Version und Link auf den Seiten HolDirSoftware, Rundumheld und Downloads nachziehen.
 
 Keine ZIP-Datei an ein Release hängen: Die Python-Versionen 2.x würden sie laden und daran scheitern. Wer 2.x nutzt, installiert Rundumheld einmal von Hand.
 
@@ -68,6 +68,6 @@ npm run dist      # Installer bauen (Windows)
 node marketing/screenshots.js   # Bildschirmfotos mit Beispieldaten
 ```
 
-Aufbau: `src/main.js` (Hauptprozess, Funktionen und Lizenzsperre), `src/lib/*` (Sicherheitscheck, Scan, Aufräumen, Sicherung, Lizenz), `src/renderer/*` (Oberfläche), `config/app.json` (Shop-Adressen, öffentlicher Schlüssel, Testtage).
+Aufbau: `src/main.js` (Hauptprozess und Funktionen), `src/lib/*` (Sicherheitscheck, Scan, Aufräumen, Sicherung, Lizenz), `src/renderer/*` (Oberfläche), `config/app.json` (Shop-Adressen, öffentlicher Schlüssel).
 Das Programm verlangt Administratorrechte (für Virenprüfung, Windows-Temp, geplante Sicherung und Autostart über die Aufgabenplanung).
 Module: `src/lib/remote.js` (Verbindung zur App), `src/lib/updater.js` (automatische Updates).

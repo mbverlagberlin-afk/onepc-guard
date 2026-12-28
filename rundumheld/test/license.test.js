@@ -35,7 +35,7 @@ function server(handler) {
 function manager(store, fetchImpl, clock) {
     return new LicenseManager({
         store,
-        config: { product: 'onepc-guard', serverUrl: 'https://shop.example', publicKey: PUBLIC, trialDays: 14 },
+        config: { product: 'onepc-guard', serverUrl: 'https://shop.example', publicKey: PUBLIC },
         deviceId: DEVICE,
         deviceName: 'TEST-PC',
         fetchImpl,
@@ -50,15 +50,13 @@ test('Signaturprüfung erkennt Manipulation', () => {
     assert.ok(!verifySignature(s.payload, s.signature, ''));
 });
 
-test('Testphase läuft 14 Tage und sperrt danach', () => {
+test('ohne Schlüssel ist alles frei, auch lange nach der Installation', () => {
     const clock = { t: Date.parse('2026-10-01') };
-    const store = memoryStore();
-    const lm = manager(store, null, clock);
-    assert.deepStrictEqual([lm.state().status, lm.state().daysLeft, lm.state().fullAccess], ['trial', 14, true]);
-    clock.t += 13 * DAY;
-    assert.strictEqual(lm.state().daysLeft, 1);
-    clock.t += DAY;
-    assert.deepStrictEqual([lm.state().status, lm.state().fullAccess], ['trial-ended', false]);
+    const lm = manager(memoryStore(), null, clock);
+    assert.deepStrictEqual(lm.state(), { status: 'free' });
+    clock.t += 400 * DAY;
+    assert.deepStrictEqual(lm.state(), { status: 'free' });
+    assert.strictEqual(lm.licenseKey(), null);
 });
 
 test('Aktivierung, Offline-Nutzung, Sperre und Deaktivierung', async () => {
@@ -81,17 +79,17 @@ test('Aktivierung, Offline-Nutzung, Sperre und Deaktivierung', async () => {
     assert.strictEqual(calls[0].body.license_key, KEY);
     assert.strictEqual(calls[0].body.device_name, 'TEST-PC');
 
-    // Nach Ablauf der Testphase weiterhin lizenziert
+    // Bleibt gültig, solange der Server ihn bestätigt
     clock.t += 20 * DAY;
     assert.strictEqual(lm.state().status, 'licensed');
 
-    // Server nicht erreichbar → nach 30 Tagen ohne Prüfung gesperrt
+    // Server nicht erreichbar → nach 30 Tagen ohne Prüfung zählt der Schlüssel nicht mehr
     const offline = manager(store, async () => { throw new Error('offline'); }, clock);
     await offline.refresh();
     assert.strictEqual(offline.state().status, 'licensed');
     clock.t += 11 * DAY;
     assert.strictEqual(offline.state().status, 'offline');
-    assert.strictEqual(offline.state().fullAccess, false);
+    assert.strictEqual(offline.licenseKey(), null);
 
     // Wieder online → Prüfung erneuert die Lizenz
     await lm.refresh();
@@ -101,7 +99,7 @@ test('Aktivierung, Offline-Nutzung, Sperre und Deaktivierung', async () => {
     mode = 'revoked';
     clock.t += 8 * DAY;
     await lm.refresh();
-    assert.strictEqual(lm.state().status, 'trial-ended');
+    assert.strictEqual(lm.state().status, 'free');
 
     mode = 'ok';
     await lm.activate(KEY);
@@ -117,7 +115,7 @@ test('gefälschte oder fremde Lizenzen werden abgelehnt', async () => {
     forged.payload = forged.payload.replace('Max Muster', 'Hacker');
     let lm = manager(store, server(() => [200, forged]).fetchImpl, clock);
     await assert.rejects(lm.activate(KEY), /Signatur/);
-    assert.strictEqual(lm.state().status, 'trial');
+    assert.strictEqual(lm.state().status, 'free');
 
     lm = manager(store, server(() => [200, signed({ device_id: 'b'.repeat(32) })]).fetchImpl, clock);
     await assert.rejects(lm.activate(KEY), /Gerät/);

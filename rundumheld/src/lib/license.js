@@ -59,7 +59,6 @@ class LicenseManager {
     constructor({ store, config, deviceId, deviceName = os.hostname(), fetchImpl = globalThis.fetch, now = () => Date.now() }) {
         this.store = store;
         this.config = {
-            trialDays: 14,
             revalidateDays: 7,
             offlineGraceDays: 30,
             ...config,
@@ -94,6 +93,7 @@ class LicenseManager {
         return { payload, lastValidated: stored.lastValidated || 0 };
     }
 
+    /** Alle Funktionen sind frei. Der Schlüssel zählt nur für die OnePC-App und HolDir Plus. */
     state() {
         const now = this.now();
         const license = this.readLicense();
@@ -109,22 +109,18 @@ class LicenseManager {
             };
 
             if (expiresAt && now > expiresAt) {
-                return { ...base, status: 'expired', fullAccess: false, message: 'Deine Lizenz ist abgelaufen. Hol dir im Shop kostenlos eine neue.' };
+                return { ...base, status: 'expired', message: 'Dein Lizenzschlüssel ist abgelaufen. Rundumheld läuft trotzdem mit allen Funktionen weiter.' };
             }
             if (now - lastValidated > this.config.offlineGraceDays * DAY) {
-                return { ...base, status: 'offline', fullAccess: false, message: 'Die Lizenz konnte länger nicht geprüft werden. Bitte verbinde den PC mit dem Internet.' };
+                return { ...base, status: 'offline', message: 'Dein Lizenzschlüssel konnte länger nicht geprüft werden. Bitte verbinde den PC mit dem Internet.' };
             }
-            return { ...base, status: 'licensed', fullAccess: true };
+            return { ...base, status: 'licensed' };
         }
 
-        const used = Math.floor((now - this.store.get('firstRun')) / DAY);
-        const daysLeft = Math.max(0, this.config.trialDays - used);
-        return daysLeft > 0
-            ? { status: 'trial', fullAccess: true, daysLeft }
-            : { status: 'trial-ended', fullAccess: false, daysLeft: 0, message: 'Die Testphase ist abgelaufen. Bitte gib deinen kostenlosen Lizenzschlüssel ein.' };
+        return { status: 'free' };
     }
 
-    /** Lizenzschlüssel, solange eine gültige Vollversion aktiv ist. */
+    /** Lizenzschlüssel, solange er gültig ist. */
     licenseKey() {
         const license = this.readLicense();
         return license && this.state().status === 'licensed' ? license.payload.license_key : null;

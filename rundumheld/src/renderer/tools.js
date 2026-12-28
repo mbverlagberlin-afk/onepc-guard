@@ -41,10 +41,9 @@ const first = (key, channel) => {
 pages.startup = async () => {
     first('startup', 'startup:list');
     return `${head('Autostart', 'Diese Programme starten mit Windows. Weniger davon heißt: Der PC ist schneller bereit.')}
-        ${lockNotice()}
         <section class="panel">${show(tools.startup, 'Autostart wird gelesen', (list) => (list.length
             ? `<ul class="items">${list.map((s, i) => `<li><label class="text" for="s-${i}"><strong>${esc(s.name)}</strong><span>${esc(s.command)}</span></label>
-                <input type="checkbox" class="toggle" id="s-${i}" data-startup="${i}" ${s.enabled ? 'checked' : ''} ${off(locked())}></li>`).join('')}</ul>`
+                <input type="checkbox" class="toggle" id="s-${i}" data-startup="${i}" ${s.enabled ? 'checked' : ''}></li>`).join('')}</ul>`
             : '<div class="empty">Kein Programm startet mit Windows.</div>'))}</section>
         <p class="muted small">Ausgeschaltete Einträge bleiben erhalten und lassen sich jederzeit wieder einschalten.</p>`;
 };
@@ -53,41 +52,38 @@ pages.programs = async () => {
     first('programs', 'programs:list');
     const query = tools.filter.toLowerCase();
     return `${head('Programme', 'Aktualisieren, was veraltet ist. Entfernen, was du nicht brauchst.')}
-        ${lockNotice()}
         <section class="panel"><h2>Updates</h2>${tools.upgrades === null
             ? `<div class="row"><p class="spacer">Sucht mit dem Windows-Paketmanager nach neuen Versionen.</p><button class="button primary" data-action="upgrades">Updates suchen</button></div>`
             : show(tools.upgrades, 'Updates werden gesucht', (list) => (list.length
                 ? `<ul class="items">${list.map((u) => `<li><div class="text"><strong>${esc(u.name)}</strong><span>${esc(u.version)} → ${esc(u.available)}</span></div>
-                    <button class="button small" data-action="upgrade" data-id="${esc(u.id)}" ${off(locked() || tools.busy.has(u.id))}>${tools.busy.has(u.id) ? 'Installiert …' : 'Aktualisieren'}</button></li>`).join('')}</ul>
-                    <div class="row" style="margin-top:14px"><button class="button primary" data-action="upgrade-all" ${off(locked() || tools.busy.size)}>Alle aktualisieren</button></div>`
+                    <button class="button small" data-action="upgrade" data-id="${esc(u.id)}" ${off(tools.busy.has(u.id))}>${tools.busy.has(u.id) ? 'Installiert …' : 'Aktualisieren'}</button></li>`).join('')}</ul>
+                    <div class="row" style="margin-top:14px"><button class="button primary" data-action="upgrade-all" ${off(tools.busy.size)}>Alle aktualisieren</button></div>`
                 : '<div class="empty">Alle gefundenen Programme sind aktuell.</div>'))}</section>
         <section class="panel"><h2>Installierte Programme</h2>${show(tools.programs, 'Programme werden gelesen', (list) => `
             <input type="search" id="program-filter" aria-label="Programm suchen" placeholder="Programm suchen" value="${esc(tools.filter)}" style="width:100%;margin-bottom:12px">
             <ul class="items">${list.map((p) => `<li data-name="${esc(p.name.toLowerCase())}" ${p.name.toLowerCase().includes(query) ? '' : 'hidden'}><div class="text"><strong>${esc(p.name)}</strong><span>${esc([p.version, p.publisher].filter(Boolean).join(', '))}</span></div>
                 <span class="num muted">${p.sizeKb ? esc(bytes(p.sizeKb * 1024)) : ''}</span>
-                <button class="button small danger" data-action="uninstall" data-id="${esc(p.id)}" data-name="${esc(p.name)}" ${off(locked())}>Entfernen</button></li>`).join('')}</ul>`)}</section>`;
+                <button class="button small danger" data-action="uninstall" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Entfernen</button></li>`).join('')}</ul>`)}</section>`;
 };
 
 pages.repair = async () => {
     const list = await call('repair:list');
     return `${head('Reparieren', 'Hilft bei typischen Windows-Problemen, mit den Bordmitteln von Windows.')}
-        ${lockNotice()}
         <section class="panel"><ul class="items">${list.map((t) => {
             const result = tools.repairResult[t.id];
             const running = tools.repairRunning === t.id;
             return `<li>${running ? '<div class="spinner"></div>' : ''}<div class="text"><strong>${esc(t.title)}</strong><span>${esc(t.detail)}</span>
                 ${running && tools.repairPercent !== null ? `<div class="meter" style="margin-top:8px"><i style="width:${tools.repairPercent}%"></i></div>` : ''}
                 ${result ? `<span class="pill ${result.ok ? 'ok' : 'warn'}" style="display:inline-block;margin-top:6px;white-space:normal">${esc(result.message)}</span>` : ''}</div>
-                <button class="button small" data-action="repair" data-id="${esc(t.id)}" data-title="${esc(t.title)}" data-detail="${esc(t.detail)}" data-confirm="${t.confirm ? 1 : ''}" ${off(locked() || tools.repairRunning)}>${running ? (tools.repairPercent !== null ? tools.repairPercent + ' %' : 'Läuft …') : 'Starten'}</button></li>`;
+                <button class="button small" data-action="repair" data-id="${esc(t.id)}" data-title="${esc(t.title)}" data-detail="${esc(t.detail)}" data-confirm="${t.confirm ? 1 : ''}" ${off(tools.repairRunning)}>${running ? (tools.repairPercent !== null ? tools.repairPercent + ' %' : 'Läuft …') : 'Starten'}</button></li>`;
         }).join('')}</ul></section>`;
 };
 
 pages.privacy = async () => {
     first('privacy', 'privacy:list');
     return `${head('Privatsphäre', 'Schalte ein, was Windows für sich behalten soll. Du kannst alles wieder zurückstellen.')}
-        ${lockNotice()}
         <section class="panel">${show(tools.privacy, 'Einstellungen werden gelesen', (list) => `<ul class="items">${list.map((o) => `<li><label class="text" for="p-${esc(o.id)}"><strong>${esc(o.title)}</strong><span>${esc(o.detail)}</span></label>
-            <input type="checkbox" class="toggle" id="p-${esc(o.id)}" data-privacy="${esc(o.id)}" ${o.on ? 'checked' : ''} ${off(locked())}></li>`).join('')}</ul>`)}</section>`;
+            <input type="checkbox" class="toggle" id="p-${esc(o.id)}" data-privacy="${esc(o.id)}" ${o.on ? 'checked' : ''}></li>`).join('')}</ul>`)}</section>`;
 };
 
 pages.passwords = async () => {
@@ -115,13 +111,12 @@ function fileRow(path, detail, size, buttons) {
 }
 
 const showButton = (path) => `<button class="button small" data-action="file-show" data-path="${esc(path)}">Zeigen</button>`;
-const trashButton = (path) => `<button class="button small danger" data-action="file-trash" data-path="${esc(path)}" ${off(locked())}>In den Papierkorb</button>`;
+const trashButton = (path) => `<button class="button small danger" data-action="file-trash" data-path="${esc(path)}">In den Papierkorb</button>`;
 
 pages.files = async () => {
     const d = tools.duplicates;
     const l = tools.large;
     return `${head('Doppelt und groß', 'Findet Dateien in deinem Benutzerordner, die unnötig Platz belegen.')}
-        ${lockNotice()}
         <section class="panel"><h2>Doppelte Dateien</h2>${d === null
             ? '<div class="row"><p class="spacer">Vergleicht den Inhalt aller Dateien ab 1 MB. Das kann einige Minuten dauern.</p><button class="button primary" data-action="duplicates">Suchen</button></div>'
             : show(d, 'Dateien werden verglichen', (groups) => (groups.length
@@ -136,7 +131,7 @@ pages.files = async () => {
         <section class="panel stack"><h2>Datei-Schredder</h2>
             <p class="muted">Überschreibt Dateien vor dem Löschen, damit sie sich nicht zurückholen lassen. Auf SSDs und USB-Sticks ist das technisch nicht garantiert, dort schützt die Laufwerksverschlüsselung.</p>
             ${tools.shred.length ? `<ul class="items">${tools.shred.map((f) => fileRow(f, '', null, '')).join('')}</ul>` : ''}
-            <div class="row"><button class="button" data-action="shred-choose" ${off(locked())}>Dateien auswählen</button>
+            <div class="row"><button class="button" data-action="shred-choose">Dateien auswählen</button>
                 ${tools.shred.length ? `<button class="button danger" data-action="shred-run">${plural(tools.shred.length, 'Datei', 'Dateien')} endgültig löschen</button>` : ''}</div></section>`;
 };
 
@@ -166,7 +161,7 @@ pages.pc = async () => {
                 <span class="pill ${d.rating.status}">${esc(d.rating.text)}</span></li>`).join('')}
             ${r.volumes.map((v) => `<li><div class="text"><strong>${esc(v.letter)}: ${esc(v.label)}</strong><span>${esc(bytes(v.free))} von ${esc(bytes(v.size))} frei</span>
                 <div style="margin-top:7px">${meter(v.size - v.free, v.size, v.free / v.size < 0.1 ? 'var(--bad)' : '')}</div></div>
-                ${v.fixed ? `<button class="button small" data-action="optimize" data-letter="${esc(v.letter)}" ${off(locked() || tools.busy.has('opt-' + v.letter))}>${tools.busy.has('opt-' + v.letter) ? 'Optimiert …' : 'Optimieren'}</button>` : ''}</li>`).join('')}</ul>`)}</section>
+                ${v.fixed ? `<button class="button small" data-action="optimize" data-letter="${esc(v.letter)}" ${off(tools.busy.has('opt-' + v.letter))}>${tools.busy.has('opt-' + v.letter) ? 'Optimiert …' : 'Optimieren'}</button>` : ''}</li>`).join('')}</ul>`)}</section>
         <section class="panel"><h2>Ausstattung</h2>${show(tools.info, 'Geräteinfos werden gelesen', (i) => `<dl>
             <dt>Gerät</dt><dd>${esc(i.name)}</dd><dt>Modell</dt><dd>${esc(`${i.maker} ${i.model}`)}</dd>
             <dt>Windows</dt><dd>${esc(i.windows)}, Build ${esc(i.build)}</dd>
@@ -177,14 +172,13 @@ pages.pc = async () => {
             ${i.battery ? `<dt>Akku</dt><dd>${i.battery.design > 0 && i.battery.full > 0 ? `${Math.min(100, Math.round((100 * i.battery.full) / i.battery.design))} % der ursprünglichen Kapazität` : `Ladestand ${i.battery.charge} %`}</dd>` : ''}
             <dt>Treiber</dt><dd>${i.devices.length ? `Problem bei: ${esc(i.devices.map((d) => d.name || 'Unbekanntes Gerät').join(', '))}` : 'Alle Geräte arbeiten ohne Fehler'}</dd></dl>`)}</section>
         <section class="panel"><div class="row"><p class="spacer">Alles zusammen als PDF, zum Beispiel für die Werkstatt oder den Verkauf</p>
-            <button class="button" data-action="report" ${off(locked() || tools.busy.has('report'))}>${tools.busy.has('report') ? 'Wird erstellt …' : 'Bericht speichern'}</button></div></section>`;
+            <button class="button" data-action="report" ${off(tools.busy.has('report'))}>${tools.busy.has('report') ? 'Wird erstellt …' : 'Bericht speichern'}</button></div></section>`;
 };
 
 pages.network = async () => {
     first('network', 'network:status');
     const t = tools.test;
     return `${head('Netzwerk', 'Prüft deine Verbindung und zeigt, was in deinem Netz unterwegs ist.')}
-        ${lockNotice()}
         <section class="panel"><h2>Internetverbindung</h2>${t === null
             ? '<div class="row"><p class="spacer">Misst, wie schnell unser Server in Deutschland antwortet.</p><button class="button primary" data-action="net-test">Verbindung testen</button></div>'
             : show(t, 'Verbindung wird getestet', (r) => `<div class="row"><span class="badge ${r.online ? (r.lost || r.latency > 150 ? 'warn' : 'ok') : 'bad'}">${r.online ? '✓' : '✕'}</span>
@@ -198,7 +192,7 @@ pages.network = async () => {
                 <p class="muted small" style="margin-top:10px">Zeigt Geräte, mit denen dieser PC zuletzt Kontakt hatte.</p>`
             : '<div class="empty">Dieser PC hatte zuletzt mit keinem anderen Gerät Kontakt.</div>'))}</section>
         <section class="panel"><h2>Gespeicherte WLANs</h2>${tools.wifi === null
-            ? `<div class="row"><p class="spacer">Zeigt, welche Netze dein PC kennt, wie sicher sie sind und welches Passwort gespeichert ist.</p><button class="button" data-action="wifi" ${off(locked())}>Anzeigen</button></div>`
+            ? `<div class="row"><p class="spacer">Zeigt, welche Netze dein PC kennt, wie sicher sie sind und welches Passwort gespeichert ist.</p><button class="button" data-action="wifi">Anzeigen</button></div>`
             : show(tools.wifi, 'WLANs werden gelesen', (list) => (list.length
                 ? `<ul class="items">${list.map((w) => `<li><div class="text"><strong>${esc(w.name)}</strong><span>${w.password ? (tools.showPasswords ? esc(w.password) : '••••••••') : 'Kein Passwort gespeichert'}</span></div><span class="pill ${w.rating.status}">${esc(w.rating.label)}</span></li>`).join('')}</ul>
                     <div class="row" style="margin-top:14px"><button class="button small" data-action="wifi-toggle">${tools.showPasswords ? 'Passwörter verbergen' : 'Passwörter anzeigen'}</button></div>`
