@@ -45,7 +45,7 @@ function ask(link, method, url, { body, headers = {}, cut } = {}) {
 async function pair(link, code, name = 'Testhandy', wrongPrint) {
     const nonce = crypto.randomBytes(16).toString('hex');
     const a = await ask(link, 'POST', '/koppeln', { body: JSON.stringify({ nonce }) });
-    const key = crypto.pbkdf2Sync(code.replace(/-/g, ''), Buffer.concat([Buffer.from('HolDirDaten'), wrongPrint || a.print]), ROUNDS, 32, 'sha256');
+    const key = crypto.pbkdf2Sync(code.replace(/-/g, ''), Buffer.concat([Buffer.from('RundumheldMobil'), wrongPrint || a.print]), ROUNDS, 32, 'sha256');
     const trusted = a.body.beweis === hmac(key, 'pc', nonce, a.body.nonce);
     const b = await ask(link, 'POST', '/koppeln/fertig', { body: JSON.stringify({ nonce: a.body.nonce, geraet: name, kennung: name, beweis: hmac(key, 'handy', nonce, a.body.nonce) }) });
     return { trusted, ...b };
@@ -156,7 +156,7 @@ test('Das Handy findet den PC im WLAN', async (t) => {
     t.after(() => s.close());
     const answer = await new Promise((resolve, reject) => {
         s.on('message', (m) => resolve(JSON.parse(m)));
-        s.send('HolDirDaten?1', FIND, '127.0.0.1');
+        s.send('RundumheldMobil?1', FIND, '127.0.0.1');
         setTimeout(() => reject(new Error('keine Antwort')), 3000).unref();
     });
     assert.deepEqual(answer, { app: 'Rundumheld', name: 'TEST-PC', port: link.state().port });

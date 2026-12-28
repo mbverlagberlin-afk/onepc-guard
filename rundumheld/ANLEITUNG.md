@@ -38,9 +38,9 @@ Keine ZIP-Datei an ein Release hängen: Die Python-Versionen 2.x würden sie lad
 - Auf dem Handy über „Zum Home-Bildschirm“ (iPhone: Teilen-Menü; Android: Browsermenü) als App installieren.
 - Sicherheits- oder Cache-Plugins dürfen `/wp-json/onepc/` und `/onepc-app/` nicht blockieren bzw. zwischenspeichern.
 
-## Daten vom Handy (App HolDirDaten)
+## Daten vom Handy (App Rundumheld Mobil)
 
-- Die Android-App liegt im öffentlichen Projekt `eigener-app-store-auf-webseite` unter `holdirdaten/`.
+- Die Android-App liegt im öffentlichen Projekt `eigener-app-store-auf-webseite` unter `rundumheld-mobil/`.
 - Der PC lauscht nur, solange der Empfang eingeschaltet ist (TCP 47800, UDP 47801, nur eigenes Netz). Nach einer Stunde ohne Übertragung schaltet er sich ab.
 - Verbunden wird einmal mit einem Code, ohne Konto und ohne Server. Die Dateien landen in „Vom Handy“ im Benutzerordner.
 - Wer das Protokoll in `src/lib/phone.js` ändert, muss die App mitziehen. „Handy und PC“ in GitHub Actions prüft beide zusammen.

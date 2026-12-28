@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Empfang vom Handy (App HolDirDaten) im eigenen WLAN.
+ * Empfang vom Handy (App Rundumheld Mobil) im eigenen WLAN.
  *
  * Die Verbindung läuft über TLS mit einem eigenen Zertifikat. Beim ersten Mal tippt man am Handy den
  * Code vom PC ein. Beide Seiten beweisen damit, dass sie ihn kennen, ohne ihn zu übertragen. In den
@@ -171,7 +171,7 @@ class PhoneLink {
     codeKey() {
         const code = this.code;
         code.key = code.key || new Promise((resolve, reject) => {
-            const salt = Buffer.concat([Buffer.from('HolDirDaten'), this.print]);
+            const salt = Buffer.concat([Buffer.from('RundumheldMobil'), this.print]);
             crypto.pbkdf2(code.raw, salt, ROUNDS, 32, 'sha256', (error, key) => (error ? reject(error) : resolve(key)));
         });
         return code.key;
@@ -250,7 +250,7 @@ class PhoneLink {
         const finder = dgram.createSocket({ type: 'udp4', reuseAddr: true });
         finder.on('error', () => { try { finder.close(); } catch { /* schon zu */ } });
         finder.on('message', (message, from) => {
-            if (this.server && message.toString() === 'HolDirDaten?1') {
+            if (this.server && message.toString() === 'RundumheldMobil?1') {
                 finder.send(JSON.stringify({ app: 'Rundumheld', name: this.name, port: this.server.address().port }), from.port, from.address, () => {});
             }
         });

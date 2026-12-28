@@ -50,7 +50,7 @@ const OPEN_TARGETS = {
     shop: { uri: config.shopUrl },
     mobileapp: { uri: config.serverUrl.replace(/\/$/, '') + '/onepc-app/' },
     support: { uri: config.supportUrl },
-    phoneapp: { uri: config.serverUrl.replace(/\/$/, '') + '/app-store/#holdirdaten' },
+    phoneapp: { uri: config.serverUrl.replace(/\/$/, '') + '/app-store/#rundumheldmobil' },
 };
 
 let mainWindow = null;

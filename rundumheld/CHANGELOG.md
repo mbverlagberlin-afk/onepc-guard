@@ -2,9 +2,9 @@
 
 ## 3.3.0
 
-- Neu: Daten vom Handy. Zusammen mit der App HolDirDaten kommen Fotos, Videos, Musik und Dokumente verschlüsselt über das WLAN auf den PC
+- Neu: Daten vom Handy. Zusammen mit der App Rundumheld Mobil kommen Fotos, Videos, Musik und Dokumente verschlüsselt über das WLAN auf den PC
 - Du siehst jede Datei mit Vorschau, hakst sie an und verschiebst sie in den passenden Ordner
-- Ein eigenes PC-Programm für HolDirDaten ist nicht mehr nötig
+- Ersetzt das bisherige PC-Programm HolDirDaten
 
 ## 3.2.0
 

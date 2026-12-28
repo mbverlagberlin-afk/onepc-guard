@@ -1,5 +1,5 @@
 'use strict';
-// Startet nur den Empfang von Rundumheld, damit die App HolDirDaten auf einem Testgerät dagegen geprüft werden kann.
+// Startet nur den Empfang von Rundumheld, damit die App Rundumheld Mobil auf einem Testgerät dagegen geprüft werden kann.
 const fs = require('fs');
 const path = require('path');
 const { PhoneLink } = require('../src/lib/phone');

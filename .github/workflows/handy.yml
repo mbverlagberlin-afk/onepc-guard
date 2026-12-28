@@ -1,6 +1,6 @@
 name: Handy und PC
 
-# Prüft den Empfang von Rundumheld mit der echten App HolDirDaten auf einem Android-Testgerät.
+# Prüft den Empfang von Rundumheld mit der echten App Rundumheld Mobil auf einem Android-Testgerät.
 on:
   push:
     paths: ['rundumheld/src/lib/phone.js', 'rundumheld/src/lib/cert.js', 'rundumheld/ci/phone-server.js', '.github/workflows/handy.yml']
@@ -16,7 +16,7 @@ jobs:
       - name: Quellcode der App holen
         run: |
           U=https://github.com/mbverlagberlin-afk/eigener-app-store-auf-webseite
-          git clone -q --depth 1 --branch holdirdaten-neu $U app || git clone -q --depth 1 $U app
+          git clone -q --depth 1 --branch rundumheld-mobil $U app || git clone -q --depth 1 $U app
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14' }
       - name: App bauen
-        working-directory: app/holdirdaten/android
+        working-directory: app/rundumheld-mobil/android
         run: |
           mkdir -p ../test/apk
           for n in 1 2; do
@@ -43,4 +43,4 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 app/holdirdaten/test/test.py 34
+          script: python3 app/rundumheld-mobil/test/test.py 34

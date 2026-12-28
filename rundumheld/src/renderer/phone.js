@@ -24,7 +24,7 @@ function phoneTile(f) {
 function phoneConnection(l) {
     if (!l.running) {
         return `<section class="panel"><h2>Handy verbinden</h2>
-            <p>Installiere die App HolDirDaten auf deinem Android-Handy. Handy und PC müssen im selben WLAN sein.</p>
+            <p>Installiere die App Rundumheld Mobil auf deinem Android-Handy. Handy und PC müssen im selben WLAN sein.</p>
             <div class="row" style="margin-top:14px"><button class="button primary big" data-action="phone-start" ${off(phoneView.busy)}>Empfang einschalten</button>
             <button class="button big" data-action="open" data-target="phoneapp">App holen</button></div></section>`;
     }

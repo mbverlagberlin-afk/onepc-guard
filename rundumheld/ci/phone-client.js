@@ -1,5 +1,5 @@
 'use strict';
-// Verhält sich wie die App HolDirDaten. Nur für Tests.
+// Verhält sich wie die App Rundumheld Mobil. Nur für Tests.
 const crypto = require('crypto');
 const https = require('https');
 
@@ -19,7 +19,7 @@ async function pair(port, code, name = 'Testhandy') {
     });
     const nonce = crypto.randomBytes(16).toString('hex');
     const a = (await ask('POST', '/koppeln', JSON.stringify({ nonce }))).body;
-    const key = crypto.pbkdf2Sync(code.replace(/-/g, ''), Buffer.concat([Buffer.from('HolDirDaten'), print]), 200000, 32, 'sha256');
+    const key = crypto.pbkdf2Sync(code.replace(/-/g, ''), Buffer.concat([Buffer.from('RundumheldMobil'), print]), 200000, 32, 'sha256');
     if (a.beweis !== hmac(key, 'pc', nonce, a.nonce)) {
         throw new Error('Der PC kennt den Code nicht');
     }
