@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.3.0
+
+- Neu: Daten vom Handy. Zusammen mit der App HolDirDaten kommen Fotos, Videos, Musik und Dokumente verschlüsselt über das WLAN auf den PC
+- Du siehst jede Datei mit Vorschau, hakst sie an und verschiebst sie in den passenden Ordner
+- Ein eigenes PC-Programm für HolDirDaten ist nicht mehr nötig
+
 ## 3.2.0
 
 - Werbebanner laufen jetzt genau so, wie sie angelegt sind: mit Bewegung und Video, als Popup, Einschub oder Leiste

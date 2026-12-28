@@ -7,7 +7,7 @@ const repair = require('../src/lib/repair');
 const privacy = require('../src/lib/privacy');
 
 const CLICK = { security: ['security-check'], clean: ['clean-analyze'], programs: ['upgrades'], files: ['duplicates', 'large-files'], network: ['net-test', 'wifi'] };
-const PAGES = ['overview', 'security', 'scan', 'privacy', 'passwords', 'clean', 'startup', 'programs', 'repair', 'backup', 'files', 'pc', 'network', 'settings', 'license'];
+const PAGES = ['overview', 'security', 'scan', 'privacy', 'passwords', 'clean', 'startup', 'programs', 'repair', 'phone', 'backup', 'files', 'pc', 'network', 'settings', 'license'];
 
 (async () => {
     const browser = await chromium.launch();
@@ -23,6 +23,12 @@ const PAGES = ['overview', 'security', 'scan', 'privacy', 'passwords', 'clean', 
         await page.click(`.sidebar [data-page="${id}"]`);
         for (const action of CLICK[id] || []) {
             await page.click(`main [data-action="${action}"]`);
+        }
+        if (id === 'phone') {
+            await page.waitForTimeout(250);
+            for (const i of [0, 1, 3]) {
+                await page.locator('.pick').nth(i).click();
+            }
         }
         await page.waitForTimeout(250);
         await page.screenshot({ path: path.join(process.env.OUT || path.join(__dirname, 'screenshots'), id + '.png') });

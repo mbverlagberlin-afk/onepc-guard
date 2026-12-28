@@ -27,6 +27,7 @@ const { reportHtml } = require('./lib/report');
 const { runCare } = require('./lib/care');
 const { migrateSettings } = require('./lib/migrate');
 const { Ads } = require('./lib/ads');
+const { PhoneLink, kindOf } = require('./lib/phone');
 
 const TASK_NAME = `${NAME} Sicherung`;
 const AUTOSTART_TASK = `${NAME} Autostart`;
@@ -49,6 +50,7 @@ const OPEN_TARGETS = {
     shop: { uri: config.shopUrl },
     mobileapp: { uri: config.serverUrl.replace(/\/$/, '') + '/onepc-app/' },
     support: { uri: config.supportUrl },
+    phoneapp: { uri: config.serverUrl.replace(/\/$/, '') + '/app-store/#holdirdaten' },
 };
 
 let mainWindow = null;
@@ -59,6 +61,7 @@ let license;
 let ads;
 let remote;
 let updater;
+let phone;
 let backupRunning = false;
 let careRunning = false;
 // Nur Dateien, die das Programm selbst gefunden oder der Nutzer ausgewählt hat, dürfen verändert werden.
@@ -361,6 +364,37 @@ async function executeRemote(type) {
     }
 }
 
+/** Windows-Firewall: Nur solange der Empfang läuft, darf das Handy aus dem eigenen Netz herein. */
+function phoneFirewall(open) {
+    if (!isWindows) {
+        return Promise.resolve();
+    }
+    const run = (args) => new Promise((resolve) => {
+        execFile('netsh.exe', ['advfirewall', 'firewall', ...args], { windowsHide: true }, (error) => resolve(!error));
+    });
+    const rule = `name=${NAME} Handy`;
+    return run(['delete', 'rule', rule]).then(() => (open
+        ? run(['add', 'rule', rule, 'dir=in', 'action=allow', `program=${process.execPath}`, 'remoteip=localsubnet', 'enable=yes'])
+        : true));
+}
+
+/** Vorschaubild als Daten-URL oder null. Windows liefert auch Bilder zu Videos und PDF, wenn es sie kennt. */
+async function phonePicture(file, large) {
+    const size = large ? 1400 : 320;
+    let image;
+    try {
+        image = await nativeImage.createThumbnailFromPath(file, { width: size, height: size });
+    } catch {
+        image = kindOf(file) === 'image' ? nativeImage.createFromPath(file) : null;
+        if (image && !image.isEmpty()) {
+            const { width, height } = image.getSize();
+            const f = Math.min(1, size / Math.max(width, height));
+            image = image.resize({ width: Math.max(1, Math.round(width * f)), height: Math.max(1, Math.round(height * f)) });
+        }
+    }
+    return image && !image.isEmpty() ? `data:image/jpeg;base64,${image.toJPEG(large ? 88 : 80).toString('base64')}` : null;
+}
+
 function settings() {
     return {
         remote: Boolean(store.get('remoteEnabled')),
@@ -588,6 +622,41 @@ function registerHandlers() {
         return destination;
     });
 
+    // Daten vom Handy gehen immer, auch ohne Lizenz: Es sind die eigenen Dateien.
+    handle('phone:state', () => phone.state());
+    handle('phone:start', () => phone.start());
+    handle('phone:stop', () => phone.stop());
+    handle('phone:forget', (id) => phone.forget(String(id)));
+    handle('phone:list', () => phone.list());
+    handle('phone:picture', (name, large) => phonePicture(phone.file(name), Boolean(large)));
+    handle('phone:show', (name) => shell.showItemInFolder(phone.file(name)));
+    handle('phone:move', async (names, target) => {
+        let dir;
+        if (['pictures', 'videos', 'music', 'documents', 'desktop'].includes(target)) {
+            dir = app.getPath(target);
+            await fs.promises.mkdir(dir, { recursive: true });
+        } else {
+            const result = await dialog.showOpenDialog(mainWindow, { title: 'Wohin sollen die Dateien?', properties: ['openDirectory', 'createDirectory'] });
+            if (result.canceled) {
+                return null;
+            }
+            dir = result.filePaths[0];
+        }
+        return { ...await phone.move(Array.isArray(names) ? names.map(String) : [], dir), dir };
+    });
+    handle('phone:trash', async (names) => {
+        const result = { done: 0, errors: [] };
+        for (const name of Array.isArray(names) ? names.map(String) : []) {
+            try {
+                await shell.trashItem(phone.file(name));
+                result.done++;
+            } catch {
+                result.errors.push(`${name} ließ sich nicht löschen.`);
+            }
+        }
+        return result;
+    });
+
     handle('license:state', () => license.state());
     handle('license:activate', async (key) => {
         const state = await license.activate(key);
@@ -784,6 +853,13 @@ if (!app.requestSingleInstanceLock()) {
             onChange: (state) => send('remote:state', state),
         });
 
+        phone = new PhoneLink({
+            store,
+            inbox: path.join(app.getPath('home'), 'Vom Handy'),
+            firewall: phoneFirewall,
+            onChange: (state) => send('phone:changed', state),
+        });
+
         registerHandlers();
 
         if (BACKUP_NOW || CARE_NOW) {
@@ -814,7 +890,15 @@ if (!app.requestSingleInstanceLock()) {
         });
     });
 
-    app.on('before-quit', () => { quitting = true; });
+    let phoneClosed = false;
+    app.on('before-quit', (event) => {
+        quitting = true;
+        // Erst den Empfang und die Firewall-Regel schließen, dann beenden.
+        if (phone && phone.server && !phoneClosed) {
+            event.preventDefault();
+            phone.stop().catch(() => {}).finally(() => { phoneClosed = true; app.quit(); });
+        }
+    });
 
     app.on('window-all-closed', () => {
         // Eine laufende Sicherung oder Pflege noch zu Ende führen.
