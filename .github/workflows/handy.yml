@@ -16,7 +16,7 @@ jobs:
       - name: Quellcode der App holen
         run: |
           U=https://github.com/mbverlagberlin-afk/eigener-app-store-auf-webseite
-          git clone -q --depth 1 --branch rundumheld-mobil $U app || git clone -q --depth 1 $U app
+          git clone -q --depth 1 $U app
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
