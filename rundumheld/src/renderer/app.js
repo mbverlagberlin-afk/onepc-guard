@@ -109,7 +109,7 @@ const NAV = [
     ['', [['overview', 'home', 'Übersicht']]],
     ['Schützen', [['security', 'shield', 'Sicherheit'], ['scan', 'scan', 'Virenprüfung'], ['privacy', 'eye', 'Privatsphäre'], ['passwords', 'key', 'Passwörter']]],
     ['Pflegen', [['clean', 'clean', 'Aufräumen'], ['startup', 'rocket', 'Autostart'], ['programs', 'apps', 'Programme'], ['repair', 'wrench', 'Reparieren']]],
-    ['Dateien', [['backup', 'save', 'Sicherung'], ['files', 'files', 'Doppelt und groß']]],
+    ['Dateien', [['phone', 'phone', 'Daten vom Handy'], ['backup', 'save', 'Sicherung'], ['files', 'files', 'Doppelt und groß']]],
     ['Gerät', [['pc', 'pc', 'Mein PC'], ['network', 'wifi', 'Netzwerk'], ['settings', 'settings', 'Einstellungen']]],
 ];
 

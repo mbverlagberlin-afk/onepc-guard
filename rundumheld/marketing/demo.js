@@ -28,9 +28,15 @@
         'backup:get': { running: false, settings: { sources: ['C:\\Users\\Alex\\Documents', 'C:\\Users\\Alex\\Pictures'], target: 'E:\\', keepDays: 30, schedule: 'daily', time: '12:00' }, versions: [{ time: ago(27), path: 'x' }, { time: ago(51), path: 'y' }] },
         'settings:get': { remote: true, autostart: true, version: '3.0.0', remoteState: { connected: true, lastSync: ago(0) }, update: { status: 'current' } },
     };
+    const farben = [['#f6b73c', '#e2574c'], ['#3aa6d0', '#0c4a6e'], ['#7bc47f', '#1f6f50'], ['#c9a0dc', '#5b3a8c'], ['#f4a7b9', '#b23a5e'], ['#ffd97d', '#ee6055']];
+    const bild = ([a, b], i) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="${70 + i * 32}" cy="80" r="30" fill="#fff" opacity=".85"/><path d="M0 ${210 - i * 6}q75-${40 + i * 8} 150 0t150 0v120H0z" fill="${b}"/><path d="M0 250q75-30 150 0t150 0v60H0z" fill="#14263f" opacity=".35"/></svg>`);
+    const namen = [['Urlaub Ostsee 001.jpg', 'image', 3.4], ['Urlaub Ostsee 002.jpg', 'image', 2.9], ['Strandspaziergang.mp4', 'video', 48.2], ['Geburtstag Oma.jpg', 'image', 4.1], ['Wanderung.jpg', 'image', 3.8], ['Sonnenaufgang.jpg', 'image', 2.2], ['Rechnung November.pdf', 'document', 0.3], ['Konzert.mp3', 'audio', 5.1]];
+    data['phone:state'] = { running: true, port: 47800, addresses: ['192.168.178.24'], name: 'WOHNZIMMER-PC', code: 'K7MXQ-4PRTW', phones: [{ id: 'a', name: 'Samsung Galaxy S24', last: ago(0) }], busy: false, received: 8 };
+    data['phone:list'] = namen.map(([name, kind, mb]) => ({ name, kind, size: mb * 1048576, date: ago(30) }));
+    const bilder = Object.fromEntries(namen.filter((n) => ['image', 'video'].includes(n[1])).map(([name], i) => [name, bild(farben[i], i)]));
     data['license:state'] = data['app:overview'].license;
     window.api = {
-        invoke: async (channel) => (channel in data ? { ok: true, data: structuredClone(data[channel]) } : { ok: false, error: 'Nicht in den Beispieldaten: ' + channel }),
+        invoke: async (channel, name) => (channel === 'phone:picture' ? { ok: true, data: bilder[name] || null } : channel in data ? { ok: true, data: structuredClone(data[channel]) } : { ok: false, error: 'Nicht in den Beispieldaten: ' + channel }),
         on: () => () => {},
     };
 })();

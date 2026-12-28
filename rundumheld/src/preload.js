@@ -12,10 +12,11 @@ const INVOKE = [
     'network:status', 'network:test', 'network:wifi', 'privacy:list', 'privacy:set',
     'files:duplicates', 'files:choose-shred', 'files:shred', 'password:create',
     'backup:get', 'backup:save', 'backup:choose-folder', 'backup:run', 'backup:open-target', 'backup:open-version', 'backup:restore',
+    'phone:state', 'phone:start', 'phone:stop', 'phone:forget', 'phone:list', 'phone:picture', 'phone:show', 'phone:move', 'phone:trash',
     'license:state', 'license:activate', 'license:deactivate', 'license:refresh',
     'settings:get', 'settings:save', 'update:check', 'update:install',
 ];
-const EVENTS = ['care:progress', 'repair:progress', 'backup:progress', 'backup:state', 'license:changed', 'update:state', 'remote:state', 'remote:activity'];
+const EVENTS = ['care:progress', 'repair:progress', 'backup:progress', 'backup:state', 'license:changed', 'update:state', 'remote:state', 'remote:activity', 'phone:changed'];
 
 contextBridge.exposeInMainWorld('api', {
     invoke(channel, ...args) {
