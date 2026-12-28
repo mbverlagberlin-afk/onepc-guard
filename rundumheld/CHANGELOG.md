@@ -3,7 +3,7 @@
 ## 3.4.0
 
 - Alle Funktionen sind kostenlos und ohne Zeitbegrenzung. Kein Test, der abläuft, und kein Schlüssel nötig
-- Neu: Zahl, was du willst. Wer mag, unterstützt Rundumheld freiwillig mit einem Betrag seiner Wahl
+- Neu: Zahl, was du willst. Wer mag, unterstützt unsere Software freiwillig mit einem Betrag seiner Wahl
 - Vorhandene Lizenzschlüssel gelten unverändert weiter
 
 ## 3.3.0

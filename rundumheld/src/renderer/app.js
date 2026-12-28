@@ -364,7 +364,7 @@ pages.license = async () => {
 
     return `${head('Unterstützen', 'Rundumheld ist kostenlos, mit allen Funktionen.')}
         <section class="panel stack"><h2>Zahl, was du willst</h2>
-            <p>Gefällt dir Rundumheld? Dann kannst du die Entwicklung mit einem Betrag deiner Wahl unterstützen. Das ist freiwillig, einmalig und kein Abo.</p>
+            <p>Gefallen dir unsere Programme? Dann kannst du die Entwicklung unserer Software mit einem Betrag deiner Wahl unterstützen. Das ist freiwillig, einmalig und kein Abo.</p>
             <div class="row"><button class="button primary big" data-action="open" data-target="donate">Betrag wählen</button></div>
             <p class="muted small">Du wählst und bezahlst im Browser auf oneberlinmedia.de.</p></section>
         ${key}
