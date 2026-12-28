@@ -65,8 +65,16 @@ main > * { max-width: 980px; }
 .panel > h2 { margin-bottom: 12px; }
 #ad:not(:empty) { margin-bottom: 16px; }
 .ad-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
-.ad { display: block; max-width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.ad img { display: block; max-width: 100%; max-height: 180px; border-radius: 10px; }
+.ad-label[hidden] { display: none; }
+#ad iframe, .ad-window iframe { display: block; width: 100%; height: 1px; border: 0; background: transparent; color-scheme: normal; }
+.ad-window { position: fixed; z-index: 90; left: 0; right: 0; visibility: hidden; }
+.ad-window.on { visibility: visible; }
+.ad-window.popup { inset: 0; }
+.ad-window.popup iframe { height: 100%; }
+.ad-window.sticky_top { top: 0; }
+.ad-window.sticky_bottom, .ad-window.slide_in { bottom: 0; }
+.ad-window.slide_in { left: auto; width: 100%; }
+.ad-window.slide_in.left { left: 0; right: auto; }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .spacer { flex: 1; min-width: 220px; }
 .stack > * + * { margin-top: 10px; }

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.2.0
+
+- Werbebanner laufen jetzt genau so, wie sie angelegt sind: mit Bewegung und Video, als Popup, Einschub oder Leiste
+- Neue Banner erscheinen spätestens nach zehn Minuten
+
 ## 3.1.0
 
 - Auf der Übersicht kann ein Werbebanner erscheinen. Mit HolDir Plus ist Rundumheld ohne Werbung

@@ -3,13 +3,12 @@
 /**
  * Werbebanner aus dem Werbebereich der Webseite: eigene und die der Firmen mit Paket.
  * Läuft keins oder hat der Kunde HolDir Plus, bleibt der Platz leer.
- * Adresse und Bild müssen vom eigenen Server kommen. Das Bild lädt der Hauptprozess,
- * die Oberfläche selbst hat keinen Zugriff aufs Internet.
+ * Jedes Banner ist eine kleine Seite vom eigenen Server und läuft in einem abgeschotteten Rahmen,
+ * damit Bewegung, Video und Art der Darstellung genau so sind wie angelegt.
  */
-const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-const MAX_BYTES = 3 * 1024 * 1024;
-const KEEP = 30 * 60 * 1000;
+const KEEP = 10 * 60 * 1000;
 const RETRY = 5 * 60 * 1000;
+const KINDS = ['popup', 'slide_in', 'sticky_top', 'sticky_bottom'];
 
 class Ads {
     constructor({ serverUrl, licenseKey, fetchImpl = globalThis.fetch, now = () => Date.now() }) {
@@ -22,10 +21,10 @@ class Ads {
 
     /** Nach einem Lizenzwechsel neu fragen, sonst sähe ein Plus-Kunde noch Werbung. */
     reset() {
-        this.current = null;
+        this.current = [];
         this.until = 0;
         this.loading = null;
-        this.seenId = null;
+        this.counted = new Set();
     }
 
     own(url) {
@@ -47,33 +46,30 @@ class Ads {
     }
 
     async load() {
-        const response = await this.post('holdir-plus/v1/banner', { license_key: this.licenseKey() || '' });
+        const response = await this.post('holdir-plus/v1/banner', { license_key: this.licenseKey() || '', live: true });
         if (!response.ok) {
             throw new Error('HTTP ' + response.status);
         }
-        const { banner } = await response.json();
-        if (!banner || !Number.isInteger(banner.ad) || !this.own(banner.url) || !this.own(banner.image)) {
-            return null;
+        const { banner, fenster } = await response.json();
+        const good = (b) => b && Number.isInteger(b.ad) && this.own(b.url) && this.own(b.seite);
+        const read = (b) => ({ id: b.ad, label: String(b.label || 'Anzeige'), title: String(b.title || ''), page: b.seite, url: b.url });
+        const list = [];
+        if (good(banner)) {
+            list.push(read(banner));
         }
-        const image = await this.fetch(banner.image, { redirect: 'error', signal: AbortSignal.timeout(15000) });
-        const type = String(image.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-        if (!image.ok || !TYPES.includes(type) || Number(image.headers.get('content-length')) > MAX_BYTES) {
-            return null;
+        if (good(fenster) && KINDS.includes(fenster.art)) {
+            list.push({ ...read(fenster), kind: fenster.art, left: fenster.seite_rechts === false, width: Number(fenster.breite) || 0, after: Math.max(1, Number(fenster.nach) || 1), pause: Number(fenster.pause ?? -1) });
         }
-        const data = Buffer.from(await image.arrayBuffer());
-        if (!data.length || data.length > MAX_BYTES) {
-            return null;
-        }
-        return { id: banner.ad, label: String(banner.label || 'Anzeige'), title: String(banner.title || ''), url: banner.url, image: `data:${type};base64,${data.toString('base64')}` };
+        return list;
     }
 
-    /** Für die Oberfläche, ohne die Zieladresse. Fehler bleiben still. */
+    /** Für die Oberfläche, ohne die Zieladresse. „round“ wechselt mit jedem Abruf. Fehler bleiben still. */
     async get() {
         if (this.now() >= this.until) {
             if (!this.loading) {
-                const job = this.load().then((ad) => [ad, KEEP], () => [null, RETRY]).then(([ad, time]) => {
+                const job = this.load().then((list) => [list, KEEP], () => [[], RETRY]).then(([list, time]) => {
                     if (this.loading === job) {
-                        this.current = ad;
+                        this.current = list;
                         this.until = this.now() + time;
                         this.loading = null;
                     }
@@ -82,22 +78,28 @@ class Ads {
             }
             await this.loading;
         }
-        const ad = this.current;
-        return ad && { id: ad.id, label: ad.label, title: ad.title, image: ad.image };
+        const show = (ad) => {
+            if (!ad) {
+                return null;
+            }
+            const { url, ...rest } = ad;
+            return rest;
+        };
+        return { round: this.until, banner: show(this.current.find((a) => !a.kind)), window: show(this.current.find((a) => a.kind)) };
     }
 
     /** Einblendung zählen, je Banner einmal. */
     seen(id) {
-        if (!this.current || this.current.id !== id || this.seenId === id) {
+        if (!this.current.some((a) => a.id === id) || this.counted.has(id)) {
             return;
         }
-        this.seenId = id;
+        this.counted.add(id);
         this.post('onestream/v1/hit', { kind: 'view', id }).catch(() => {});
     }
 
     /** Zieladresse des gezeigten Banners. */
     target(id) {
-        return this.current && this.current.id === id ? this.current.url : null;
+        return this.current.find((a) => a.id === id)?.url ?? null;
     }
 }
 

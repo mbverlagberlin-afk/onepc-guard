@@ -475,21 +475,110 @@ document.getElementById('update-bar').addEventListener('click', (event) => {
     }
 });
 
+/** Rahmen mit der Bannerseite. Sie meldet ihre Höhe, einen Klick und das Schließen, sonst kommt nichts heraus. */
+function adFrame(ad, onHeight, onClose) {
+    const frame = document.createElement('iframe');
+    frame.title = ad.title || 'Werbung';
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.setAttribute('scrolling', 'no');
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = ad.page;
+    const listen = (event) => {
+        if (!frame.isConnected) {
+            window.removeEventListener('message', listen);
+            return;
+        }
+        if (event.source !== frame.contentWindow || !event.data || event.data.zhk !== ad.id) {
+            return;
+        }
+        if (event.data.hoehe) {
+            onHeight(Math.min(2000, Number(event.data.hoehe) || 0));
+        }
+        if (event.data.klick) {
+            call('ad:open', ad.id).catch(fail);
+        }
+        if (event.data.zu || event.data.klick) {
+            onClose();
+        }
+    };
+    window.addEventListener('message', listen);
+    return frame;
+}
+
 /** Banner einsetzen, wo die Seite einen Platz dafür hat. Gezählt wird erst, wenn es wirklich zu sehen ist. */
 async function showAd() {
     const place = document.getElementById('ad');
-    const ad = place && await call('ad:get').catch(() => null);
-    if (!ad || !place.isConnected) {
+    const ads = place && await call('ad:get').catch(() => null);
+    if (!ads || !place.isConnected) {
         return;
     }
-    place.innerHTML = `<span class="ad-label">${esc(ad.label)}</span><button class="ad" data-action="ad" data-id="${ad.id}"><img src="${esc(ad.image)}" alt="${esc(ad.title || 'Werbung')}"></button>`;
-    const observer = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting) && document.visibilityState === 'visible') {
-            observer.disconnect();
-            call('ad:seen', ad.id).catch(() => {});
+    planAdWindow(ads);
+    if (!ads.banner) {
+        return;
+    }
+    const label = document.createElement('span');
+    label.className = 'ad-label';
+    label.textContent = ads.banner.label;
+    label.hidden = true;
+    let watching = false;
+    const frame = adFrame(ads.banner, (height) => {
+        frame.style.height = height + 'px';
+        label.hidden = false;
+        if (watching) {
+            return;
         }
-    }, { threshold: 0.5 });
-    observer.observe(place.querySelector('.ad'));
+        watching = true;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting) && document.visibilityState === 'visible') {
+                observer.disconnect();
+                call('ad:seen', ads.banner.id).catch(() => {});
+            }
+        }, { threshold: 0.5 });
+        observer.observe(frame);
+    }, () => {});
+    place.replaceChildren(label, frame);
+}
+
+/** Popup, Einschub oder Leiste, zur angelegten Zeit und so oft wie dort eingestellt. */
+let adRound = 0;
+const adShown = new Set();
+function planAdWindow({ round, window: ad }) {
+    if (!ad || round === adRound) {
+        return;
+    }
+    adRound = round;
+    const key = 'werbefenster-' + ad.id;
+    const last = Number(localStorage.getItem(key)) || 0;
+    const due = ad.pause === 0 || (ad.pause === -1 ? !adShown.has(ad.id) : ad.pause === -2 ? !last : Date.now() - last > ad.pause * 60000);
+    if (!due) {
+        return;
+    }
+    const start = (tries) => {
+        if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) {
+            if (tries < 60) {
+                setTimeout(start, 2000, tries + 1);
+            }
+            return;
+        }
+        const box = document.createElement('div');
+        box.className = `ad-window ${ad.kind}${ad.left ? ' left' : ''}`;
+        const frame = adFrame(ad, (height) => {
+            if (ad.kind !== 'popup') {
+                frame.style.height = height + 'px';
+            }
+            box.classList.add('on');
+            adShown.add(ad.id);
+            localStorage.setItem(key, String(Date.now()));
+            call('ad:seen', ad.id).catch(() => {});
+        }, () => box.remove());
+        if (ad.kind === 'slide_in') {
+            box.style.maxWidth = (ad.width || 340) + 32 + 'px';
+        }
+        box.append(frame);
+        document.body.append(box);
+        setTimeout(() => { if (!box.classList.contains('on')) { box.remove(); } }, 15000);
+    };
+    setTimeout(start, ad.after * 1000, 0);
 }
 
 async function render() {
@@ -510,7 +599,6 @@ async function render() {
 const actions = {
     go: (el) => go(el.dataset.target),
     open: (el) => call('app:open', el.dataset.target).catch(fail),
-    ad: (el) => call('ad:open', Number(el.dataset.id)).catch(fail),
 
     async care() {
         state.care = { running: true, steps: [] };
