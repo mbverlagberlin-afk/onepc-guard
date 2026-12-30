@@ -1,5 +1,9 @@
 # Änderungen
 
+## 3.4.1
+
+- Programmsymbol im klassischen Windows-Format, damit es an allen Stellen in Windows erscheint
+
 ## 3.4.0
 
 - Alle Funktionen sind kostenlos und ohne Zeitbegrenzung. Kein Test, der abläuft, und kein Schlüssel nötig

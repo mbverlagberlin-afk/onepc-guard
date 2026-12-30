@@ -1,7 +1,7 @@
 {
   "name": "rundumheld",
   "productName": "Rundumheld",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "description": "Alles für deinen PC: prüfen, aufräumen, reparieren und sichern",
   "author": "onemultimedia",
   "homepage": "https://oneberlinmedia.de",
@@ -39,7 +39,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "requestedExecutionLevel": "requireAdministrator"
     },
     "nsis": {
